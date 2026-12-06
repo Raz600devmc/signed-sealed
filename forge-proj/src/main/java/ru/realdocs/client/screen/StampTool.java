@@ -182,18 +182,40 @@ public final class StampTool {
             this.draw(g, v, pageUnitsW, tex, m, cx, cy, (double)drot, (double)dscale, 0.45F);
          }
 
-         int bw = (int)Math.max(26.0, Math.min(stampPx * 0.62, 70.0));
-         int plateY = (int)(cy - lift - Math.min(hPx / 2.0, 40.0) - 2.0);
+         int bw = (int)Math.max(30.0, Math.min(stampPx * 0.62, 68.0));
+         int plateY = (int)(cy - lift - Math.min(hPx / 2.0, 38.0) - 2.0);
          int x0 = (int)cx - bw / 2;
-         g.fill(x0 - 3, plateY, x0 + bw + 3, plateY + 7, -10919829);
-         g.fill(x0 - 3, plateY, x0 + bw + 3, plateY + 2, -7432283);
-         int nx0 = (int)cx - 5;
-         g.fill(nx0, plateY - 12, nx0 + 10, plateY, -9748962);
-         int kw = (int)((double)bw * 0.7);
-         int kx = (int)cx - kw / 2;
-         g.fill(kx, plateY - 34, kx + kw, plateY - 12, -7711704);
-         g.fill(kx, plateY - 34, kx + kw, plateY - 31, -4883902);
-         g.fill(kx, plateY - 15, kx + kw, plateY - 12, -10602728);
+         int ink = m == null ? 0xFF20489A : (0xFF000000 | (m.color & 0xFFFFFF));
+
+         // Expanding ink-impact shockwave right as the stamp hits the paper!
+         if (locked && t >= 135L && t < 350L) {
+            float k = (float)(t - 135L) / 215.0F;
+            int r = (int)(bw * (0.45F + k * 0.55F));
+            int a = (int)((1.0F - k) * 190.0F);
+            int ring = (a << 24) | (ink & 0xFFFFFF);
+            ru.realdocs.client.ui.Ui.outline(g, (int)cx - r, (int)cy - r / 2, r * 2, r, ring);
+         }
+
+         // Colored rubber die pad + black shock cushion
+         g.fill(x0 - 2, plateY + 6, x0 + bw + 2, plateY + 10, ink);
+         g.fill(x0 - 3, plateY + 3, x0 + bw + 3, plateY + 6, 0xFF22252B);
+         // Chamfered walnut base block + polished brass nameplate
+         g.fill(x0 - 4, plateY - 4, x0 + bw + 4, plateY + 3, 0xFF6B4226);
+         g.fill(x0 - 2, plateY - 4, x0 + bw + 2, plateY - 2, 0xFF8E5B37);
+         g.fill((int)cx - bw / 4, plateY - 1, (int)cx + bw / 4, plateY + 1, 0xFFD9B24C);
+         // Brass ferrule collar ring
+         int cxI = (int)cx;
+         g.fill(cxI - 8, plateY - 8, cxI + 8, plateY - 4, 0xFFD8AF49);
+         g.fill(cxI - 6, plateY - 8, cxI + 6, plateY - 6, 0xFFF2D67B);
+         // Turned walnut neck
+         g.fill(cxI - 5, plateY - 20, cxI + 5, plateY - 8, 0xFF5D3820);
+         // Ergonomic rounded walnut knob + specular highlight + brass cap
+         int kw = Math.max(20, (int)(bw * 0.54));
+         int kx = cxI - kw / 2;
+         g.fill(kx, plateY - 34, kx + kw, plateY - 20, 0xFF7D4E2F);
+         g.fill(kx + 2, plateY - 36, kx + kw - 2, plateY - 18, 0xFF7D4E2F);
+         g.fill(kx + 3, plateY - 33, cxI - 1, plateY - 27, 0xFFA66F48);
+         g.fill(cxI - 4, plateY - 37, cxI + 4, plateY - 35, 0xFFE2BC5A);
       }
    }
 

@@ -40,6 +40,14 @@ public final class MailCodec {
          m.brokenDate = t.getString("Broken");
          m.font = t.contains("Font") ? t.getInt("Font") : 6;
          m.postmark = t.getString("Postmark");
+         m.postageStamps.addAll(
+            ru.realdocs.model.PostageStampModel.readPlacedList(t, "PStamps", Tags.element(stack, "PostageStamp"))
+         );
+      } else {
+         CompoundTag legacy = Tags.element(stack, "PostageStamp");
+         if (legacy != null && !legacy.getString("Name").isBlank()) {
+            m.postageStamps.add(new ru.realdocs.model.PostageStampModel.Placed(ru.realdocs.model.PostageStampModel.fromTag(legacy), 0.86F, 0.20F, 0.0F));
+         }
       }
 
       return m;
@@ -66,6 +74,9 @@ public final class MailCodec {
          c.putString("Broken", m.brokenDate);
          c.putInt("Font", m.font);
          c.putString("Postmark", m.postmark);
+         if (!m.postageStamps.isEmpty()) {
+            c.put("PStamps", ru.realdocs.model.PostageStampModel.writePlacedList(m.postageStamps));
+         }
          t.put(MAIL_TAG, c);
       });
    }

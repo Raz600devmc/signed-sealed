@@ -1,0 +1,9 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "signedsealed:block/barrier_arm"
+      }
+    }
+  ]
+}

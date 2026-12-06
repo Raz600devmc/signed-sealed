@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "signedsealed:item/postage_stamp_bg",
+    "layer1": "signedsealed:item/postage_stamp_border",
+    "layer2": "signedsealed:item/postage_stamp_frame"
+  }
+}

@@ -351,6 +351,7 @@ public final class ListService {
       }
 
       LOG.info("[Signed & Sealed] {} sent a letter to {} recipient(s)", sp.getGameProfile().getName(), n);
+      AdvService.onMailSent(sp, n);
    }
 
    static String describe(MailModel m, List<ItemStack> attached) {

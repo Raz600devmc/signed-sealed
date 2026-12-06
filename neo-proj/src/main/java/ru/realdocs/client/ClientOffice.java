@@ -27,6 +27,17 @@ public final class ClientOffice {
    private ClientOffice() {
    }
 
+   public static void clear() {
+      names = List.of();
+      targets = List.of();
+      orgs = List.of();
+      mailbox = new CompoundTag();
+      lists = new CompoundTag();
+      orgData = new CompoundTag();
+      templates = new CompoundTag();
+      templatesVersion++;
+   }
+
    public static void req(String action, CompoundTag t) {
       Net.sendToServer(new OfficePackets.Req(action, t));
    }
@@ -86,6 +97,40 @@ public final class ClientOffice {
             break;
          case "reader_cfg":
             mc.setScreen(new ru.realdocs.client.screen.ReaderConfigScreen(t));
+            break;
+         case "desk":
+            if (mc.screen instanceof ru.realdocs.client.screen.DeskScreen ds && ds.isFor(t)) {
+               ds.update(t);
+            } else {
+               mc.setScreen(new ru.realdocs.client.screen.DeskScreen(t));
+            }
+            break;
+         case "guard_cfg":
+            mc.setScreen(new ru.realdocs.client.screen.GuardConfigScreen(t));
+            break;
+         case "parcel":
+            if (mc.screen instanceof ru.realdocs.client.screen.ParcelScreen ps) {
+               ps.update(t);
+            } else {
+               mc.setScreen(new ru.realdocs.client.screen.ParcelScreen(t));
+            }
+            break;
+         case "barrier_cfg":
+            mc.setScreen(new ru.realdocs.client.screen.BarrierConfigScreen(t));
+            break;
+         case "drone":
+            if (mc.screen instanceof ru.realdocs.client.screen.DroneScreen ds) {
+               ds.update(t);
+            } else {
+               mc.setScreen(new ru.realdocs.client.screen.DroneScreen(t));
+            }
+            break;
+         case "pstamp_editor":
+            if (mc.screen instanceof ru.realdocs.client.screen.PostageStampEditorScreen es) {
+               es.update(t);
+            } else {
+               mc.setScreen(new ru.realdocs.client.screen.PostageStampEditorScreen(t));
+            }
             break;
          case "board":
             if (mc.screen instanceof ru.realdocs.client.screen.NoticeBoardScreen b && b.isFor(t)) {

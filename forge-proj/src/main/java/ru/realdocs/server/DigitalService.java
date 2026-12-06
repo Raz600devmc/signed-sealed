@@ -143,6 +143,7 @@ public final class DigitalService {
                      sp, done == 1 ? L.k("Оцифровано в архив «") + t.net() + "»: " + lastId : L.k("Оцифровано документов: ") + done + L.k(" в архив «") + t.net() + "»"
                   );
                   LOG.info("[Signed & Sealed] {} scanned {} document(s) into archive {}", new Object[]{sp.getGameProfile().getName(), done, t.net()});
+                  AdvService.onScanned(sp, done);
                }
 
                if (!skipped.isEmpty() && done < batch.size()) {

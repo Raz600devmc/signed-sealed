@@ -45,3 +45,27 @@ The sender is notified when the letter is **picked up** from a mailbox, so you k
 ## Alternative: the computer inbox
 
 You can also send documents without envelopes through a [computer](08-office.md#inbox): originals or certified copies, with an optional signature request.
+
+## Mail parcels (`signedsealed:parcel`)
+
+Cardboard parcels let you mail **arbitrary items** (up to **6 slots** and **64 total weight**; shulker boxes, bundles, and nested parcels are disallowed).
+
+1. Hold an empty parcel and **right-click** to open the packing screen.
+2. Add items from your inventory, enter a **single recipient**, an optional note, and choose a **wax seal color**.
+3. Press **"Seal with wax"** (uses 1 Sealing Wax). The wax seal is HMAC-protected and records who sealed and who broke it.
+4. Send the sealed parcel via any **Mailbox** or a **Courier Drone**. The recipient unpacks it with **right-click**.
+
+## Postage stamps & 16×16 designer (`signedsealed:postage_stamp`)
+
+- Right-click a blank stamp (or open **"Postage Stamps"** in OfficeOS 98) to launch the **16×16 pixel-art designer** and a catalog of **12 iconic historical stamps** (*Penny Black*, *Inverted Jenny*, *Sputnik-1*, *Apollo 11*, *First Russian Stamp 1857*, and more).
+- Save custom artwork to the **shared server catalog** or print it directly (costs 1 paper).
+- Affix up to **6 stamps** onto an envelope or parcel: hold the envelope/parcel in your off hand and right-click with the stamp, or select a stamp directly inside the envelope/parcel GUI and click anywhere on its surface.
+
+## Courier Drone (`signedsealed:courier_drone`)
+
+Deployable animated 3D quadcopter for express air delivery of envelopes and parcels:
+
+1. **Right-click a block** to deploy the drone.
+2. Load an envelope or parcel (right-click the drone with the item, or via its GUI) and enter the recipient's name.
+3. Launch it: the drone flies into the sky and delivers directly to the recipient if they are online in the same dimension, or drops it into their **mailbox** if offline / in another dimension, then returns to your inventory.
+4. `Shift + right-click` an idle drone to pick it back up.

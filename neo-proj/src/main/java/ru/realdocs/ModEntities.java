@@ -27,6 +27,33 @@ public final class ModEntities {
    public static final Supplier<BlockEntityType<ru.realdocs.blockentity.ReaderBE>> READER = BLOCK_ENTITIES.register(
       "id_reader", () -> BlockEntityType.Builder.of(ru.realdocs.blockentity.ReaderBE::new, new Block[]{ModBlocks.ID_READER.get()}).build(null)
    );
+   public static final Supplier<BlockEntityType<ru.realdocs.blockentity.ShutterBE>> SHUTTER = BLOCK_ENTITIES.register(
+      "shutter_window", () -> BlockEntityType.Builder.of(ru.realdocs.blockentity.ShutterBE::new, new Block[]{ModBlocks.SHUTTER_WINDOW.get()}).build(null)
+   );
+   public static final Supplier<BlockEntityType<ru.realdocs.blockentity.AlarmBE>> ALARM = BLOCK_ENTITIES.register(
+      "alarm", () -> BlockEntityType.Builder.of(ru.realdocs.blockentity.AlarmBE::new, new Block[]{ModBlocks.ALARM.get()}).build(null)
+   );
+   public static final Supplier<BlockEntityType<ru.realdocs.blockentity.DeskBE>> DESK = BLOCK_ENTITIES.register(
+      "inspector_desk", () -> BlockEntityType.Builder.of(ru.realdocs.blockentity.DeskBE::new, new Block[]{ModBlocks.INSPECTOR_DESK.get()}).build(null)
+   );
+   public static final Supplier<BlockEntityType<ru.realdocs.blockentity.BarrierGateBE>> BARRIER_GATE = BLOCK_ENTITIES.register(
+      "barrier_gate", () -> BlockEntityType.Builder.of(ru.realdocs.blockentity.BarrierGateBE::new, new Block[]{ModBlocks.BARRIER_GATE.get()}).build(null)
+   );
+   public static final Supplier<EntityType<ru.realdocs.entity.CourierDroneEntity>> COURIER_DRONE = ENTITIES.register(
+      "courier_drone",
+      () -> EntityType.Builder.<ru.realdocs.entity.CourierDroneEntity>of(ru.realdocs.entity.CourierDroneEntity::new, MobCategory.MISC)
+            .sized(0.75F, 0.55F)
+            .clientTrackingRange(12)
+            .updateInterval(2)
+            .build("courier_drone")
+   );
+   public static final Supplier<EntityType<ru.realdocs.entity.BorderGuardEntity>> BORDER_GUARD = ENTITIES.register(
+      "border_guard",
+      () -> EntityType.Builder.<ru.realdocs.entity.BorderGuardEntity>of(ru.realdocs.entity.BorderGuardEntity::new, MobCategory.MISC)
+            .sized(0.6F, 1.8F)
+            .clientTrackingRange(10)
+            .build("border_guard")
+   );
    public static final Supplier<EntityType<PosterEntity>> POSTER = ENTITIES.register(
       "poster",
       () -> EntityType.Builder.<PosterEntity>of(PosterEntity::new, MobCategory.MISC).sized(0.5F, 0.5F).clientTrackingRange(10).updateInterval(20).build("poster")

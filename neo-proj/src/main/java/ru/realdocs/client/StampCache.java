@@ -27,6 +27,9 @@ public final class StampCache implements DocRenderer.StampSource {
    @Override
    public StampModel def(String id) {
       if (id != null && !id.isEmpty()) {
+         if (StampModel.isBuiltin(id)) {
+            return StampModel.builtin(id);
+         }
          StampModel m = this.defs.get(id);
          if (m == null && this.requested.add(id)) {
             Net.sendToServer(new Packets.StampRequest(id));

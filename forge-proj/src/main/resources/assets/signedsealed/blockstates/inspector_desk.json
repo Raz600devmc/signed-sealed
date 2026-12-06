@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "signedsealed:block/inspector_desk"
+    },
+    "facing=east": {
+      "model": "signedsealed:block/inspector_desk",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "signedsealed:block/inspector_desk",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "signedsealed:block/inspector_desk",
+      "y": 270
+    }
+  }
+}

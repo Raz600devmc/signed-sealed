@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "id": "signedsealed:scanner"
+    },
+    "title": {
+      "translate": "advancement.signedsealed.archivist.title"
+    },
+    "description": {
+      "translate": "advancement.signedsealed.archivist.desc"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "parent": "signedsealed:root"
+}

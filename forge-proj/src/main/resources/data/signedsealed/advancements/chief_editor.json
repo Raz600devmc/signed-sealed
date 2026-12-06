@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "item": "signedsealed:newspaper"
+    },
+    "title": {
+      "translate": "advancement.signedsealed.chief_editor.title"
+    },
+    "description": {
+      "translate": "advancement.signedsealed.chief_editor.desc"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "parent": "signedsealed:root"
+}

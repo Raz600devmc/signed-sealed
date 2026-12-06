@@ -60,7 +60,13 @@ public final class MailRenderer {
       small.draw(g, L.t("От кого:"), 28.0, 40.0);
       g.setColor(INK);
       hand.draw(g, m.from.isEmpty() ? "" : m.from, 28.0, 68.0);
-      drawPostage(g, EW - 110, 22, seed(m));
+      if (m.postageStamps.isEmpty()) {
+         drawStampPlaceholder(g, EW - 110, 22);
+      } else {
+         for (ru.realdocs.model.PostageStampModel.Placed ps : m.postageStamps) {
+            drawPerforatedStamp(g, ps.stamp, ps.x * EW, ps.y * EH, 82.0, 96.0, ps.rot, ENVELOPE);
+         }
+      }
       if (!m.postmark.isEmpty()) {
          drawPostmark(g, EW - 150, 70, m.postmark, seed(m));
       }
@@ -95,44 +101,95 @@ public final class MailRenderer {
       return img;
    }
 
-   private static void drawPostage(Graphics2D g, double x, double y, long seed) {
+   private static void drawStampPlaceholder(Graphics2D g, double x, double y) {
       double w = 82.0;
-      double h = 98.0;
-      g.setColor(new Color(0, 0, 0, 40));
-      g.fill(new Rectangle2D.Double(x + 2.0, y + 3.0, w, h));
+      double h = 96.0;
+      g.setColor(new Color(120, 110, 92, 72));
+      g.setStroke(new BasicStroke(1.5F, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER, 10.0F, new float[]{5.0F, 4.0F}, 0.0F));
+      g.draw(new Rectangle2D.Double(x, y, w, h));
+      g.setStroke(new BasicStroke(1.0F));
+      Fonts.Face f = Fonts.face(Fonts.SANS, false, false, 10.0F);
+      String txt = L.t("МАРКА");
+      f.draw(g, txt, x + (w - f.width(txt)) / 2.0, y + h / 2.0 + 4.0);
+   }
+
+   /** Renders a player-designed or real-world 16x16 perforated postage stamp centered at (cx, cy). */
+   public static void drawPerforatedStamp(Graphics2D g, ru.realdocs.model.PostageStampModel st, double cx, double cy, double w, double h, double rotDeg, Color punchBg) {
+      AffineTransform old = g.getTransform();
+      g.translate(cx, cy);
+      if (Math.abs(rotDeg) > 0.01) {
+         g.rotate(Math.toRadians(rotDeg));
+      }
+      double x = -w / 2.0;
+      double y = -h / 2.0;
+
+      // Soft drop shadow
+      g.setColor(new Color(0, 0, 0, 52));
+      g.fill(new Rectangle2D.Double(x + 2.5, y + 3.0, w, h));
+
+      // Cream perforated paper base
       g.setColor(new Color(250, 247, 238));
       g.fill(new Rectangle2D.Double(x, y, w, h));
-      g.setColor(ENVELOPE);
-      double r = 3.2;
 
-      for (double t = 0.0; t <= w; t += 8.0) {
-         g.fill(new Ellipse2D.Double(x + t - r, y - r, r * 2.0, r * 2.0));
-         g.fill(new Ellipse2D.Double(x + t - r, y + h - r, r * 2.0, r * 2.0));
+      // Circular perforation notches along all 4 edges
+      if (punchBg != null) {
+         g.setColor(punchBg);
+         double r = Math.max(2.0, w * 0.038);
+         double step = Math.max(5.0, w * 0.098);
+         for (double t = 0.0; t <= w + 0.1; t += step) {
+            g.fill(new Ellipse2D.Double(x + t - r, y - r, r * 2.0, r * 2.0));
+            g.fill(new Ellipse2D.Double(x + t - r, y + h - r, r * 2.0, r * 2.0));
+         }
+         for (double t = 0.0; t <= h + 0.1; t += step) {
+            g.fill(new Ellipse2D.Double(x - r, y + t - r, r * 2.0, r * 2.0));
+            g.fill(new Ellipse2D.Double(x + w - r, y + t - r, r * 2.0, r * 2.0));
+         }
       }
 
-      for (double t = 0.0; t <= h; t += 8.0) {
-         g.fill(new Ellipse2D.Double(x - r, y + t - r, r * 2.0, r * 2.0));
-         g.fill(new Ellipse2D.Double(x + w - r, y + t - r, r * 2.0, r * 2.0));
+      // Inner colored stamp frame
+      double pad = w * 0.085;
+      double ix = x + pad;
+      double iy = y + pad;
+      double iw = w - pad * 2.0;
+      double ih = h - pad * 2.0;
+      g.setColor(new Color(st.border & 0xFFFFFF));
+      g.fill(new Rectangle2D.Double(ix, iy, iw, ih));
+
+      // Crisp 16x16 pixel-art artwork inside the upper square portion
+      double artPad = w * 0.04;
+      double artX = ix + artPad;
+      double artY = iy + artPad;
+      double artW = iw - artPad * 2.0;
+      double artH = Math.min(artW, ih - artPad * 2.0 - Math.max(10.0, h * 0.14));
+      double cellW = artW / ru.realdocs.model.PostageStampModel.W;
+      double cellH = artH / ru.realdocs.model.PostageStampModel.H;
+      for (int py = 0; py < ru.realdocs.model.PostageStampModel.H; py++) {
+         for (int px = 0; px < ru.realdocs.model.PostageStampModel.W; px++) {
+            int argb = st.pixels[py * ru.realdocs.model.PostageStampModel.W + px];
+            g.setColor(new Color(argb & 0xFFFFFF));
+            g.fill(new Rectangle2D.Double(artX + px * cellW, artY + py * cellH, cellW + 0.35, cellH + 0.35));
+         }
       }
 
-      Color[] hues = new Color[]{new Color(156, 46, 46), new Color(46, 84, 150), new Color(52, 110, 64), new Color(120, 70, 140)};
-      Color c = hues[(int)Math.floorMod(seed, (long)hues.length)];
-      g.setPaint(new GradientPaint((float)x, (float)y, c.brighter(), (float)(x + w), (float)(y + h), c.darker()));
-      g.fill(new Rectangle2D.Double(x + 8.0, y + 8.0, w - 16.0, h - 16.0));
-      g.setColor(new Color(255, 245, 220, 220));
-      Path2D.Double env = new Path2D.Double();
-      double cx = x + w / 2.0;
-      double cy = y + h / 2.0 - 6.0;
-      env.append(new Rectangle2D.Double(cx - 20.0, cy - 13.0, 40.0, 26.0), false);
-      g.setStroke(new BasicStroke(2.0F));
-      g.draw(env);
-      g.draw(new java.awt.geom.Line2D.Double(cx - 20.0, cy - 13.0, cx, cy + 2.0));
-      g.draw(new java.awt.geom.Line2D.Double(cx + 20.0, cy - 13.0, cx, cy + 2.0));
-      Fonts.Face f = Fonts.face(Fonts.SANS, true, false, 14.0F);
-      f.draw(g, "5", x + w - 22.0, y + h - 14.0);
-      Fonts.Face p = Fonts.face(Fonts.SANS, true, false, 9.0F);
-      String post = L.t("ПОЧТА");
-      p.draw(g, post, x + 12.0, y + h - 14.0);
+      // Denomination & country caption along the bottom strip of the stamp
+      double capY = iy + ih - Math.max(3.5, h * 0.045);
+      g.setColor(new Color(252, 248, 236));
+      Fonts.Face valFace = Fonts.face(Fonts.SANS, true, false, (float)Math.max(8.0, h * 0.115));
+      String val = st.value == null ? "" : st.value;
+      if (!val.isEmpty()) {
+         valFace.draw(g, val, ix + iw - valFace.width(val) - 3.0, capY);
+      }
+      Fonts.Face ctyFace = Fonts.face(Fonts.SANS, false, false, (float)Math.max(6.5, h * 0.085));
+      String cty = st.country == null || st.country.isBlank() ? st.name : st.country;
+      if (cty != null && !cty.isBlank()) {
+         double maxW = iw - (val.isEmpty() ? 6.0 : valFace.width(val) + 10.0);
+         while (cty.length() > 2 && ctyFace.width(cty) > maxW) {
+            cty = cty.substring(0, cty.length() - 1);
+         }
+         ctyFace.draw(g, cty, ix + 3.0, capY);
+      }
+
+      g.setTransform(old);
    }
 
    private static void drawPostmark(Graphics2D g, double x, double y, String date, long seed) {

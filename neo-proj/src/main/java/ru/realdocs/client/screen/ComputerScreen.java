@@ -40,6 +40,7 @@ public final class ComputerScreen extends UiScreen {
       INBOX("Входящие"),
       SEND("Отправить документ"),
       VIEWER("Просмотр"),
+      STAMPS("Почтовые марки"),
       ABOUT("О системе");
 
       final String title;
@@ -49,7 +50,7 @@ public final class ComputerScreen extends UiScreen {
       }
    }
 
-   private static final App[] DESKTOP = new App[]{App.ARCHIVE, App.REGISTRY, App.INBOX, App.SEND, App.ABOUT};
+   private static final App[] DESKTOP = new App[]{App.ARCHIVE, App.REGISTRY, App.INBOX, App.SEND, App.STAMPS, App.ABOUT};
    private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofPattern("HH:mm");
    private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("dd.MM.yyyy");
    private static final int BLACK = -16777216;
@@ -98,6 +99,7 @@ public final class ComputerScreen extends UiScreen {
    private String viewFrom = "";
    private final PageView view = new PageView();
    private int viewKey;
+   private final ru.realdocs.client.ui.ClippyHelper clippy = new ru.realdocs.client.ui.ClippyHelper();
 
    public ComputerScreen(ArchivePackets.ComputerData data) {
       super(Component.literal(L.t("Компьютер")));
@@ -176,12 +178,20 @@ public final class ComputerScreen extends UiScreen {
    }
 
    private void openApp(App a) {
+      if (a == App.STAMPS) {
+         this.startOpen = false;
+         ru.realdocs.client.ui.UiScreen.returnTo = this;
+         ClientOffice.req("pstamp_open");
+         Sounds.play(Sounds.CLICK, 1.5F, 0.35F);
+         return;
+      }
       if (!this.open.contains(a)) {
          this.open.add(a);
       }
 
       this.active = a;
       this.startOpen = false;
+      this.clippy.onAppChanged(a.name());
       if (a == App.INBOX) {
          this.requestInbox();
       }
@@ -254,13 +264,19 @@ public final class ComputerScreen extends UiScreen {
       }
 
       if (this.startOpen) {
-         int my = tbY - 6 - 16 * (DESKTOP.length + 1);
+         int my = tbY - 6 - 16 * (DESKTOP.length + 2);
 
          for (App a : DESKTOP) {
             this.cbtn(L.t(a.title), this.sx0 + 24, my, 130, 15, () -> this.openApp(a));
             my += 16;
          }
 
+         this.cbtn("⚙ " + L.t("Настройки ретро"), this.sx0 + 24, my + 1, 130, 15, () -> {
+            this.startOpen = false;
+            Sounds.play(Sounds.CLICK, 1.5F, 0.35F);
+            this.minecraft.setScreen(new ClientConfigScreen(this));
+         });
+         my += 16;
          this.cbtn(L.t("Выключить"), this.sx0 + 24, my + 2, 130, 15, this::onClose);
       }
 
@@ -897,6 +913,12 @@ public final class ComputerScreen extends UiScreen {
             g.fill(ix + 11, iy, ix + 17, iy + 12, -14375918);
             g.fill(ix + 8, iy + 2, ix + 20, iy + 4, -14375918);
          }
+         case STAMPS -> {
+            g.fill(ix + 1, iy + 2, ix + 27, iy + 26, -658185);
+            g.fill(ix + 4, iy + 5, ix + 24, iy + 23, -14728569);
+            g.fill(ix + 7, iy + 8, ix + 21, iy + 18, -4642513);
+            g.fill(ix + 11, iy + 10, ix + 17, iy + 16, -1522621);
+         }
          default -> {
             g.fill(ix, iy, ix + 28, iy + 20, -12566464);
             g.fill(ix + 2, iy + 2, ix + 26, iy + 17, -15641470);
@@ -952,6 +974,7 @@ public final class ComputerScreen extends UiScreen {
       g.fill(trx, tbY + 3, trx + trw, tbY + 4, -8355712);
       g.fill(trx, tbY + 3, trx + 1, tbY + 15, -8355712);
       g.drawString(this.font, tray, trx + 5, tbY + 6, BLACK, false);
+      this.clippy.renderTaskbarToggle(g, trx - 17, tbY, mx, my);
       g.flush();
       if (this.active != null) {
          raised(g, this.wx, this.wy, this.ww, this.wh);
@@ -976,7 +999,7 @@ public final class ComputerScreen extends UiScreen {
       if (this.startOpen) {
          // desktop labels were drawn with text depth; clear it so the menu really lies on top
          com.mojang.blaze3d.systems.RenderSystem.clear(256, net.minecraft.client.Minecraft.ON_OSX);
-         int n = DESKTOP.length + 1;
+         int n = DESKTOP.length + 2;
          int h = 16 * n + 10;
          int y0 = tbY - h;
          raised(g, this.sx0 + 2, y0, 156, h);
@@ -1000,10 +1023,14 @@ public final class ComputerScreen extends UiScreen {
          g.fill(bx - 14 + 3, by + 7, bx - 14 + 9, by + 9, BLACK);
       }
 
+      this.clippy.render(g, this.font, this.sx0, this.sy0, this.sw, this.sh, mx, my);
       this.renderToast(g);
    }
 
    public boolean mouseClicked(double mx, double my, int button) {
+      if (button == 0 && this.clippy.mouseClicked(mx, my)) {
+         return true;
+      }
       if (super.mouseClicked(mx, my, button)) {
          return true;
       } else {

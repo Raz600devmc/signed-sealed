@@ -85,6 +85,8 @@ public final class PassportRenderer {
 
          if (spread == 0) {
             drawDataSpread(g, t, m, assets, stamps, k, selectGuides, accent, code);
+         } else if (spread == 1) {
+            drawBorderControlSpread(g, t, m, stamps, k, accent);
          } else {
             drawVisaSpread(g, t, m, stamps, k, spread, accent);
          }
@@ -203,6 +205,136 @@ public final class PassportRenderer {
       String hdr = t.title.toUpperCase(UP);
       g.setFont(StampRenderer.fit(g, hdr, 202.0, 9.0, 6.0, 1));
       g.drawString(hdr, 86, 52);
+   }
+
+   private static void drawBorderControlSpread(Graphics2D g, PassportTemplate t, PassportModel m, DocRenderer.StampSource stamps, double k, Color accent) {
+      Color dark = darker(accent);
+      Color greenInk = new Color(24, 118, 52);
+      Color blueInk = new Color(26, 74, 152);
+      Color redInk = new Color(168, 28, 28);
+
+      // Subtle official emblem watermark on both pages
+      if (t.emblemCode != 0) {
+         for (int side = 0; side < 2; side++) {
+            double cx = (side == 0 ? 10 : 328) + 151.0;
+            g.setComposite(AlphaComposite.SrcOver.derive(0.055F));
+            Emblems.draw(g, t.emblemCode, t.flag, cx - 96.0, 134.0, 192.0, accent, true);
+            g.setComposite(AlphaComposite.SrcOver);
+         }
+      }
+
+      // === LEFT PAGE (Page 3): ENTRY & EXIT (ВЪЕЗД И ВЫЕЗД) ===
+      double lcx = 161.0;
+      g.setColor(dark);
+      String leftTitle = L.t("ВЪЕЗД И ВЫЕЗД · ENTRY / EXIT").toUpperCase(UP);
+      g.setFont(StampRenderer.fit(g, leftTitle, 260.0, 10.5, 7.0, 1));
+      drawCentered(g, leftTitle, lcx, 44.0);
+      g.setStroke(new BasicStroke(0.9F));
+      g.draw(new Double(32.0, 52.0, 290.0, 52.0));
+      g.setStroke(new BasicStroke(0.4F));
+      g.draw(new Double(32.0, 55.0, 290.0, 55.0));
+
+      // Top section: ENTRY (ВЪЕЗД)
+      drawSectionBanner(g, 28, 66, 266, 18, greenInk, "▶ " + L.t("ВЪЕЗД РАЗРЕШЁН · ENTRY"));
+      drawStampBox(g, 28, 88, 129, 132, greenInk, L.t("ВЪЕЗД"), "ENTRY", "№ 1");
+      drawStampBox(g, 165, 88, 129, 132, greenInk, L.t("ВЪЕЗД"), "ENTRY", "№ 2");
+
+      // Bottom section: EXIT (ВЫЕЗД)
+      drawSectionBanner(g, 28, 234, 266, 18, blueInk, "◀ " + L.t("ВЫЕЗД ОФОРМЛЕН · EXIT"));
+      drawStampBox(g, 28, 256, 129, 134, blueInk, L.t("ВЫЕЗД"), "EXIT", "№ 3");
+      drawStampBox(g, 165, 256, 129, 134, blueInk, L.t("ВЫЕЗД"), "EXIT", "№ 4");
+
+      // === RIGHT PAGE (Page 4): ENTRY DENIED / BORDER REFUSALS (ОТКАЗ ВО ВЪЕЗДЕ) ===
+      double rcx = 479.0;
+      g.setColor(redInk.darker());
+      String rightTitle = L.t("ОТКАЗ ВО ВЪЕЗДЕ · ENTRY DENIED").toUpperCase(UP);
+      g.setFont(StampRenderer.fit(g, rightTitle, 260.0, 10.5, 7.0, 1));
+      drawCentered(g, rightTitle, rcx, 44.0);
+      g.setStroke(new BasicStroke(0.9F));
+      g.draw(new Double(350.0, 52.0, 608.0, 52.0));
+      g.setStroke(new BasicStroke(0.4F));
+      g.draw(new Double(350.0, 55.0, 608.0, 55.0));
+
+      drawSectionBanner(g, 346, 66, 266, 18, redInk, "✘ " + L.t("ОТКАЗ КПП · REFUSAL STAMPS"));
+      drawStampBox(g, 346, 90, 129, 134, redInk, L.t("ОТКАЗ"), "DENIED", "№ 1");
+      drawStampBox(g, 483, 90, 129, 134, redInk, L.t("ОТКАЗ"), "DENIED", "№ 2");
+      drawStampBox(g, 346, 234, 129, 134, redInk, L.t("ОТКАЗ"), "DENIED", "№ 3");
+      drawStampBox(g, 483, 234, 129, 134, redInk, L.t("ОТКАЗ"), "DENIED", "№ 4");
+
+      g.setColor(new Color(redInk.getRed(), redInk.getGreen(), redInk.getBlue(), 165));
+      String note = L.t("Отметки об отказе во въезде и решения КПП");
+      g.setFont(StampRenderer.fit(g, note, 260.0, 7.5, 5.5, 2));
+      drawCentered(g, note, rcx, 384.0);
+
+      // Page numbers (3 & 4) + serial footer
+      for (int side = 0; side < 2; side++) {
+         int x = side == 0 ? 10 : 328;
+         g.setColor(dark);
+         g.setFont(new Font("Serif", 0, 8));
+         String pn = String.valueOf(3 + side);
+         if (side == 0) {
+            g.drawString(pn, x + 302 - 22, 422);
+         } else {
+            g.drawString(pn, x + 16, 422);
+         }
+         if (m != null && !m.serial.isEmpty()) {
+            g.setFont(new Font("Monospaced", 0, 7));
+            String sn = m.serial;
+            if (side == 0) {
+               g.drawString(sn, x + 18, 422);
+            } else {
+               FontMetrics fm = g.getFontMetrics();
+               g.drawString(sn, x + 302 - 18 - fm.stringWidth(sn), 422);
+            }
+         }
+      }
+
+      if (m != null) {
+         DocRenderer.drawStamps(g, m.stamps, 1, 640.0, 460.0, stamps, k, m.passId);
+      }
+   }
+
+   private static void drawSectionBanner(Graphics2D g, int x, int y, int w, int h, Color col, String text) {
+      g.setColor(new Color(col.getRed(), col.getGreen(), col.getBlue(), 22));
+      g.fill(new RoundRectangle2D.Double((double)x, (double)y, (double)w, (double)h, 4.0, 4.0));
+      g.setColor(new Color(col.getRed(), col.getGreen(), col.getBlue(), 130));
+      g.setStroke(new BasicStroke(0.75F));
+      g.draw(new RoundRectangle2D.Double((double)x, (double)y, (double)w, (double)h, 4.0, 4.0));
+      g.setColor(new Color(col.getRed(), col.getGreen(), col.getBlue(), 220));
+      g.setFont(StampRenderer.fit(g, text.toUpperCase(UP), (double)(w - 14), 8.2, 6.0, 1));
+      drawCentered(g, text.toUpperCase(UP), (double)x + (double)w / 2.0, (double)y + 12.2);
+   }
+
+   private static void drawStampBox(Graphics2D g, int x, int y, int w, int h, Color col, String mainLabel, String subLabel, String num) {
+      // Soft tinted wash
+      g.setColor(new Color(col.getRed(), col.getGreen(), col.getBlue(), 10));
+      g.fill(new RoundRectangle2D.Double((double)x, (double)y, (double)w, (double)h, 6.0, 6.0));
+      // Dashed border
+      g.setColor(new Color(col.getRed(), col.getGreen(), col.getBlue(), 95));
+      g.setStroke(new BasicStroke(0.85F, 0, 0, 10.0F, new float[]{4.0F, 3.0F}, 0.0F));
+      g.draw(new RoundRectangle2D.Double((double)x, (double)y, (double)w, (double)h, 6.0, 6.0));
+      // Crisp corner brackets
+      g.setColor(new Color(col.getRed(), col.getGreen(), col.getBlue(), 165));
+      g.setStroke(new BasicStroke(1.2F));
+      int c = 8;
+      g.drawLine(x + 2, y + c, x + 2, y + 2);
+      g.drawLine(x + 2, y + 2, x + c, y + 2);
+      g.drawLine(x + w - c, y + 2, x + w - 2, y + 2);
+      g.drawLine(x + w - 2, y + 2, x + w - 2, y + c);
+      g.drawLine(x + 2, y + h - c, x + 2, y + h - 2);
+      g.drawLine(x + 2, y + h - 2, x + c, y + h - 2);
+      g.drawLine(x + w - c, y + h - 2, x + w - 2, y + h - 2);
+      g.drawLine(x + w - 2, y + h - 2, x + w - 2, y + h - c);
+      // Slot index top-left
+      g.setColor(new Color(col.getRed(), col.getGreen(), col.getBlue(), 135));
+      g.setFont(new Font("Monospaced", 1, 7));
+      g.drawString(num, x + 7, y + 12);
+      // Faint centered guide watermark inside empty box
+      g.setColor(new Color(col.getRed(), col.getGreen(), col.getBlue(), 42));
+      g.setFont(StampRenderer.fit(g, mainLabel.toUpperCase(UP), (double)(w - 18), 11.0, 7.0, 1));
+      drawCentered(g, mainLabel.toUpperCase(UP), (double)x + (double)w / 2.0, (double)y + (double)h / 2.0 + 1.0);
+      g.setFont(new Font("SansSerif", 0, 7));
+      drawCentered(g, subLabel, (double)x + (double)w / 2.0, (double)y + (double)h / 2.0 + 12.0);
    }
 
    private static void drawVisaSpread(Graphics2D g, PassportTemplate t, PassportModel m, DocRenderer.StampSource stamps, double k, int spread, Color accent) {

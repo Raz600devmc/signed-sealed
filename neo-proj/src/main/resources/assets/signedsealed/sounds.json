@@ -1,10 +1,69 @@
 {
-  "paper": {"sounds": ["signedsealed:paper"], "subtitle": "subtitles.signedsealed.paper"},
-  "page": {"sounds": ["signedsealed:page"], "subtitle": "subtitles.signedsealed.page"},
-  "card": {"sounds": ["signedsealed:card"], "subtitle": "subtitles.signedsealed.card"},
-  "stamp": {"sounds": ["signedsealed:stamp"], "subtitle": "subtitles.signedsealed.stamp"},
-  "pen": {"sounds": ["signedsealed:pen"], "subtitle": "subtitles.signedsealed.pen"},
-  "shred": {"sounds": ["signedsealed:shred"], "subtitle": "subtitles.signedsealed.shred"},
-  "print": {"sounds": ["signedsealed:print"], "subtitle": "subtitles.signedsealed.print"},
-  "click": {"sounds": ["signedsealed:click"]}
+  "paper": {
+    "sounds": [
+      "signedsealed:paper"
+    ],
+    "subtitle": "subtitles.signedsealed.paper"
+  },
+  "page": {
+    "sounds": [
+      "signedsealed:page"
+    ],
+    "subtitle": "subtitles.signedsealed.page"
+  },
+  "card": {
+    "sounds": [
+      "signedsealed:card"
+    ],
+    "subtitle": "subtitles.signedsealed.card"
+  },
+  "stamp": {
+    "sounds": [
+      "signedsealed:stamp"
+    ],
+    "subtitle": "subtitles.signedsealed.stamp"
+  },
+  "pen": {
+    "sounds": [
+      "signedsealed:pen"
+    ],
+    "subtitle": "subtitles.signedsealed.pen"
+  },
+  "shred": {
+    "sounds": [
+      "signedsealed:shred"
+    ],
+    "subtitle": "subtitles.signedsealed.shred"
+  },
+  "print": {
+    "sounds": [
+      "signedsealed:print"
+    ],
+    "subtitle": "subtitles.signedsealed.print"
+  },
+  "click": {
+    "sounds": [
+      "signedsealed:click"
+    ]
+  },
+  "alarm": {
+    "sounds": [
+      "signedsealed:alarm"
+    ],
+    "subtitle": "subtitles.signedsealed.alarm"
+  },
+  "shutter": {
+    "sounds": [
+      "signedsealed:shutter"
+    ],
+    "subtitle": "subtitles.signedsealed.shutter"
+  },
+  "music.checkpoint_duty": {
+    "sounds": [
+      {
+        "name": "signedsealed:music/checkpoint_duty",
+        "stream": true
+      }
+    ]
+  }
 }

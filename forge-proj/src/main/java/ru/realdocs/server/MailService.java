@@ -307,9 +307,17 @@ public final class MailService {
 
    public static void openMailbox(ServerPlayer sp, BlockPos pos) {
       ItemStack held = sp.getMainHandItem();
-      String to = held.getItem() instanceof EnvelopeItem ? MailCodec.readMail(held).to : "";
+      boolean isEnv = held.getItem() instanceof EnvelopeItem;
+      boolean isParcel = held.getItem() instanceof ru.realdocs.item.ParcelItem;
+      String to = "";
+      if (isEnv) {
+         to = MailCodec.readMail(held).to;
+      } else if (isParcel) {
+         CompoundTag pt = ru.realdocs.data.Tags.element(held, ru.realdocs.item.ParcelItem.TAG);
+         to = pt != null && pt.getInt("State") == ru.realdocs.item.ParcelItem.SEALED ? pt.getString("To") : "";
+      }
       BureauService.send(sp, "mailbox", ListService.mailboxData(sp));
-      Net.sendTo(sp, new MorePackets.OpenMailbox(pos, waiting(sp.server, sp.getUUID().toString()), held.getItem() instanceof EnvelopeItem, to));
+      Net.sendTo(sp, new MorePackets.OpenMailbox(pos, waiting(sp.server, sp.getUUID().toString()), isEnv || isParcel, to));
    }
 
    public static void mailbox(ServerPlayer sp, BlockPos pos, int action) {
@@ -324,8 +332,16 @@ public final class MailService {
 
    private static void send(ServerPlayer sp) {
       ItemStack held = sp.getMainHandItem();
+      if (held.getItem() instanceof ru.realdocs.item.ParcelItem) {
+         if (!Perms.has(sp, Perms.MAIL)) {
+            DocService.err(sp, L.k("У вас нет права отправлять почту."));
+         } else {
+            ParcelService.sendFromMailbox(sp);
+         }
+         return;
+      }
       if (!(held.getItem() instanceof EnvelopeItem)) {
-         DocService.err(sp, L.k("Возьмите письмо в основную руку."));
+         DocService.err(sp, L.k("Возьмите письмо или запечатанную посылку в основную руку."));
       } else if (!Perms.has(sp, Perms.MAIL)) {
          DocService.err(sp, L.k("У вас нет права отправлять почту."));
       } else if (MailCodec.readMail(held).to.isBlank()) {

@@ -89,6 +89,8 @@ public final class ReaderService {
       if (why != null) {
          deny(sp, pos, r, why, true);
          r.addLog(LocalDateTime.now().format(STAMP) + " ✘ " + me + " · " + what + " · " + why);
+         ServerPlayer ownerOnline = BureauService.online(sp.server, r.ownerUuid);
+         AdvService.onDenial(ownerOnline != null ? ownerOnline : sp);
          return;
       }
 

@@ -25,6 +25,10 @@ public final class ModItems {
    public static final RegistryObject<Item> FOLDER = ITEMS.register("folder", () -> new FolderItem(new Properties().stacksTo(1)));
    public static final RegistryObject<Item> SEALING_WAX = ITEMS.register("sealing_wax", () -> new SealingWaxItem(new Properties()));
    public static final RegistryObject<Item> FORGERY_KIT = ITEMS.register("forgery_kit", () -> new ForgeryKitItem(new Properties().durability(32)));
+   public static final RegistryObject<Item> BORDER_GUARD = ITEMS.register("border_guard", () -> new ru.realdocs.item.BorderGuardItem(new Properties().stacksTo(16)));
+   public static final RegistryObject<Item> PARCEL = ITEMS.register("parcel", () -> new ru.realdocs.item.ParcelItem(new Properties().stacksTo(1)));
+   public static final RegistryObject<Item> COURIER_DRONE = ITEMS.register("courier_drone", () -> new ru.realdocs.item.CourierDroneItem(new Properties().stacksTo(1)));
+   public static final RegistryObject<Item> POSTAGE_STAMP = ITEMS.register("postage_stamp", () -> new ru.realdocs.item.PostageStampItem(new Properties().stacksTo(16)));
 
    private ModItems() {
    }

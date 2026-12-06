@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "item": "signedsealed:stamp"
+    },
+    "title": {
+      "translate": "advancement.signedsealed.stamp_master.title"
+    },
+    "description": {
+      "translate": "advancement.signedsealed.stamp_master.desc"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "parent": "signedsealed:first_doc"
+}

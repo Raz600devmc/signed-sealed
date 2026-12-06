@@ -16,6 +16,9 @@ public final class ModSounds {
    public static final DeferredHolder<SoundEvent, SoundEvent> SHRED = reg("shred");
    public static final DeferredHolder<SoundEvent, SoundEvent> PRINT = reg("print");
    public static final DeferredHolder<SoundEvent, SoundEvent> CLICK = reg("click");
+   public static final DeferredHolder<SoundEvent, SoundEvent> ALARM = reg("alarm");
+   public static final DeferredHolder<SoundEvent, SoundEvent> SHUTTER = reg("shutter");
+   public static final DeferredHolder<SoundEvent, SoundEvent> MUSIC_CHECKPOINT = reg("music.checkpoint_duty");
 
    private ModSounds() {
    }

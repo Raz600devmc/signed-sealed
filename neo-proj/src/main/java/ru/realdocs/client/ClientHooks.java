@@ -26,6 +26,17 @@ public final class ClientHooks {
    private ClientHooks() {
    }
 
+   public static void initClient(Object containerObj) {
+      ClientConfig.load();
+      if (containerObj instanceof net.neoforged.fml.ModContainer container) {
+         container.registerExtensionPoint(
+            net.neoforged.neoforge.client.gui.IConfigScreenFactory.class,
+            (mc, parent) -> new ru.realdocs.client.screen.ClientConfigScreen(parent)
+         );
+      }
+      RetroLoadingOverlay.installEarly();
+   }
+
    public static void openDocument(InteractionHand hand) {
       Minecraft mc = Minecraft.getInstance();
       if (mc.player != null) {

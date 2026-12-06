@@ -42,6 +42,7 @@ public final class ClientSetup {
       @SubscribeEvent
       public static void onTick(ClientTickEvent event) {
          if (event.phase == Phase.END) {
+            TitleThemeHandler.tickMusic();
             while (ClientSetup.INSPECT_KEY.consumeClick()) {
                Minecraft mc = Minecraft.getInstance();
                if (mc.player != null && mc.screen == null) {
@@ -66,8 +67,44 @@ public final class ClientSetup {
       @SubscribeEvent
       public static void onFrame(RenderTickEvent event) {
          if (event.phase == Phase.START) {
+            RetroLoadingOverlay.tryWrap();
             HeldTextures.tick();
          }
+      }
+
+      @SubscribeEvent
+      public static void onScreenRenderPre(net.minecraftforge.client.event.ScreenEvent.Render.Pre event) {
+         if (TitleThemeHandler.renderCustomTitle(event.getScreen(), event.getGuiGraphics(), event.getMouseX(), event.getMouseY(), event.getPartialTick())) {
+            event.setCanceled(true);
+         }
+      }
+
+      @SubscribeEvent
+      public static void onScreenRenderPost(net.minecraftforge.client.event.ScreenEvent.Render.Post event) {
+         RetroBootOverlay.onScreenRenderPost(event.getScreen(), event.getGuiGraphics());
+      }
+
+      @SubscribeEvent
+      public static void onScreenKeyPre(net.minecraftforge.client.event.ScreenEvent.KeyPressed.Pre event) {
+         if (RetroBootOverlay.handleSkipInput(event.getScreen())) {
+            event.setCanceled(true);
+         }
+      }
+
+      @SubscribeEvent
+      public static void onScreenMousePre(net.minecraftforge.client.event.ScreenEvent.MouseButtonPressed.Pre event) {
+         if (RetroBootOverlay.handleSkipInput(event.getScreen())) {
+            event.setCanceled(true);
+            return;
+         }
+         if (TitleThemeHandler.handleTitleClick(event.getScreen(), event.getMouseX(), event.getMouseY(), event.getButton())) {
+            event.setCanceled(true);
+         }
+      }
+
+      @SubscribeEvent
+      public static void onHudRenderPost(net.minecraftforge.client.event.RenderGuiEvent.Post event) {
+         RetroBootOverlay.onHudRenderPost(event.getGuiGraphics());
       }
 
       @SubscribeEvent
@@ -77,6 +114,7 @@ public final class ClientSetup {
          PassportCache.INSTANCE.clear();
          PaperCache.INSTANCE.clear();
          ClientUploads.clear();
+         ClientOffice.clear();
       }
    }
 
@@ -93,10 +131,35 @@ public final class ClientSetup {
       }
 
       @SubscribeEvent
+      public static void onItemColors(net.minecraftforge.client.event.RegisterColorHandlersEvent.Item event) {
+         event.register((stack, tintIndex) -> {
+            if (tintIndex != 0) return -1;
+            CompoundTag tag = stack.getTagElement("RealParcel");
+            int wax = tag == null ? 0 : tag.getInt("Wax");
+            int[] rgb = ru.realdocs.model.MailModel.WAX_RGB;
+            return 0xFF000000 | rgb[Math.max(0, Math.min(rgb.length - 1, wax))];
+         }, (Item)ModItems.PARCEL.get());
+         event.register((stack, tintIndex) -> {
+            CompoundTag tag = stack.getTagElement("PostageStamp");
+            if (tag == null) {
+               return tintIndex == 0 ? 0xFFEDE6D6 : (tintIndex == 1 ? 0xFF1F4287 : -1);
+            }
+            if (tintIndex == 0) return tag.contains("Bg") ? (0xFF000000 | tag.getInt("Bg")) : 0xFFEDE6D6;
+            if (tintIndex == 1) return tag.contains("Border") ? (0xFF000000 | tag.getInt("Border")) : 0xFF1F4287;
+            return -1;
+         }, (Item)ModItems.POSTAGE_STAMP.get());
+      }
+
+      @SubscribeEvent
       public static void onRenderers(net.minecraftforge.client.event.EntityRenderersEvent.RegisterRenderers event) {
          event.registerEntityRenderer(ru.realdocs.ModEntities.POSTER.get(), ru.realdocs.client.render.world.PosterRenderer::new);
          event.registerEntityRenderer(ru.realdocs.ModEntities.NOTICE_BOARD.get(), ru.realdocs.client.render.world.NoticeBoardRenderer::new);
+         event.registerEntityRenderer(ru.realdocs.ModEntities.BORDER_GUARD.get(), ru.realdocs.client.render.world.BorderGuardRenderer::new);
+         event.registerEntityRenderer(ru.realdocs.ModEntities.COURIER_DRONE.get(), ru.realdocs.client.render.world.CourierDroneRenderer::new);
          event.registerBlockEntityRenderer(ru.realdocs.ModEntities.ARCHIVE.get(), ru.realdocs.client.render.world.ShelfRenderer::new);
+         event.registerBlockEntityRenderer(ru.realdocs.ModEntities.SHUTTER.get(), ru.realdocs.client.render.world.ShutterRenderer::new);
+         event.registerBlockEntityRenderer(ru.realdocs.ModEntities.DESK.get(), ru.realdocs.client.render.world.DeskRenderer::new);
+         event.registerBlockEntityRenderer(ru.realdocs.ModEntities.BARRIER_GATE.get(), ru.realdocs.client.render.world.BarrierGateRenderer::new);
       }
 
       @SubscribeEvent
@@ -121,6 +184,10 @@ public final class ClientSetup {
             ItemProperties.register((Item)ModItems.PASSPORT.get(), new ResourceLocation("signedsealed", "format"), (stack, level, entity, seed) -> {
                CompoundTag tag = stack.getTagElement("RealPass");
                return tag == null ? 0.0F : (float)tag.getInt("Format");
+            });
+            ItemProperties.register((Item)ModItems.PARCEL.get(), new ResourceLocation("signedsealed", "state"), (stack, level, entity, seed) -> {
+               CompoundTag tag = stack.getTagElement("RealParcel");
+               return tag == null ? 0.0F : (float)tag.getInt("State");
             });
          });
       }

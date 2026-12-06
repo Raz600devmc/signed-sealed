@@ -186,6 +186,7 @@ public final class DocService {
                RegistryService.snapshot(sp.server, d);
                ok(sp, L.k(d.templateName()) + (d.number.isEmpty() ? "" : " № " + d.number) + L.k(" выпущен и подписан.") + L.k(" Рег. № ") + d.regNo);
                LOG.info("[Signed & Sealed] {} issued document {} ({} No.{})", new Object[]{name, d.docId, d.templateName(), d.number});
+               AdvService.onDocIssued(sp);
             }
          }
       }
@@ -298,6 +299,88 @@ public final class DocService {
       placeStamp(sp, targetHand, id, want, days, stampHeld(sp, id) == 1);
    }
 
+   /** Applies a stamp stack directly onto a document or passport stack (e.g. on the Inspector's Desk). */
+   public static boolean stampStack(ServerPlayer sp, ItemStack target, ItemStack stampStack) {
+      if (target.isEmpty() || stampStack.isEmpty()) {
+         return false;
+      }
+      boolean isDoc = target.getItem() instanceof DocumentItem;
+      boolean isPass = target.getItem() instanceof PassportItem;
+      if (!isDoc && !isPass) {
+         err(sp, L.k("Печать можно поставить только на документ или паспорт."));
+         return false;
+      }
+      if (!Perms.has(sp, Perms.APPLY)) {
+         err(sp, L.k("У вас нет права ставить печати."));
+         return false;
+      }
+      String id = stampId(stampStack);
+      boolean forged = isForgedStamp(stampStack);
+      DocStore store = DocStore.get(sp.server);
+      StampModel sm = store.stamps.get(id);
+      if (sm == null || (!sm.approved && !forged)) {
+         err(sp, L.k("Эта печать недействительна или отозвана."));
+         return false;
+      }
+      boolean done;
+      if (isPass) {
+         done = PassportService.addStamp(sp, target, store, sm, null, 0, forged);
+      } else if (sm.kind != 0) {
+         err(sp, (sm.kind == 2 ? L.k("Визу") : L.k("Пограничный штамп")) + L.k(" можно поставить только в паспорт, на страницу для виз."));
+         done = false;
+      } else {
+         done = addDocStamp(sp, target, store, sm, null, forged);
+      }
+      if (done) {
+         sp.level().playSound(null, sp.blockPosition(), (SoundEvent)ModSounds.STAMP.get(), SoundSource.BLOCKS, 0.9F, 1.0F);
+         ok(sp, L.k("Печать «") + sm.org + L.k("» поставлена."));
+         AdvService.onStampApplied(sp);
+      }
+      return done;
+   }
+
+   /** Applies built-in Papers, Please checkpoint verdict stamp (ENTRY / EXIT / DENIED) directly from Inspector's Desk. */
+   public static boolean stampBuiltinVerdict(ServerPlayer sp, ItemStack target, boolean approved) {
+      return stampBuiltinVerdict(sp, target, approved ? StampModel.ID_APPROVED : StampModel.ID_DENIED);
+   }
+
+   public static boolean stampBuiltinVerdict(ServerPlayer sp, ItemStack target, String verdictId) {
+      if (target.isEmpty()) {
+         err(sp, L.k("Положите документ или паспорт на стол, чтобы проштамповать его."));
+         return false;
+      }
+      boolean isDoc = target.getItem() instanceof DocumentItem;
+      boolean isPass = target.getItem() instanceof PassportItem;
+      if (!isDoc && !isPass) {
+         err(sp, L.k("Печать можно поставить только на документ или паспорт."));
+         return false;
+      }
+      String id = StampModel.isBuiltin(verdictId) ? verdictId : StampModel.ID_APPROVED;
+      DocStore store = DocStore.get(sp.server);
+      StampModel sm = StampModel.builtin(id);
+      boolean done = isPass
+         ? PassportService.addStamp(sp, target, store, sm, null, 0, false)
+         : addDocStamp(sp, target, store, sm, null, false);
+      if (done) {
+         boolean denied = StampModel.ID_DENIED.equals(id);
+         boolean exit = StampModel.ID_EXIT.equals(id);
+         float pitch = denied ? 0.76F : (exit ? 0.92F : 1.04F);
+         sp.level().playSound(null, sp.blockPosition(), (SoundEvent)ModSounds.STAMP.get(), SoundSource.BLOCKS, 1.0F, pitch);
+         AdvService.onStampApplied(sp);
+         if (denied) {
+            AdvService.onDenial(sp);
+         }
+         if (denied) {
+            ok(sp, L.k("Поставлен штамп «ОТКАЗ»!"));
+         } else if (exit) {
+            ok(sp, L.k("Поставлен штамп «ВЫЕЗД»!"));
+         } else {
+            ok(sp, L.k("Поставлен штамп «ВЪЕЗД / ПРИНЯТО»!"));
+         }
+      }
+      return done;
+   }
+
    public static void placeStamp(ServerPlayer sp, InteractionHand targetHand, String id, DocModel.StampRef want, int days, boolean forged) {
       ItemStack target = sp.getItemInHand(targetHand);
       boolean isDoc = target.getItem() instanceof DocumentItem;
@@ -332,6 +415,7 @@ public final class DocService {
                   sp.level().playSound(sp, sp.blockPosition(), (SoundEvent)ModSounds.STAMP.get(), SoundSource.PLAYERS, 0.9F, 1.0F);
                   ok(sp, L.k("Печать «") + sm.org + L.k("» поставлена."));
                   LOG.info("[Signed & Sealed] {} applied stamp {}", sp.getGameProfile().getName(), id);
+                  AdvService.onStampApplied(sp);
                }
             } else {
                err(sp, L.k("Эта печать недействительна или отозвана."));
@@ -438,7 +522,7 @@ public final class DocService {
             } else {
                for (DocModel.StampRef ref : d.stamps) {
                   if (ref.forged) {
-                     StampModel sm = store.stamps.get(ref.id);
+                     StampModel sm = StampModel.resolve(store.stamps, ref.id);
                      lines.add(
                         L.k("Документ подлинный, но печать «")
                            + (sm == null ? ref.id : sm.org)
@@ -460,7 +544,7 @@ public final class DocService {
                   }
 
                   for (DocModel.StampRef refx : d.stamps) {
-                     StampModel sm = store.stamps.get(refx.id);
+                     StampModel sm = StampModel.resolve(store.stamps, refx.id);
                      if (sm == null) {
                         lines.add(L.k("Печать ") + refx.id + L.k(": удалена из реестра!"));
                      } else if (!sm.approved) {

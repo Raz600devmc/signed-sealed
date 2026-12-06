@@ -63,6 +63,45 @@ public final class BureauService {
          case "reader_save":
             ReaderService.save(sp, t);
             break;
+         case "desk_take_stamp":
+         case "desk_take_paper":
+         case "desk_put_hand":
+         case "desk_stamp_top":
+         case "desk_verdict":
+         case "desk_save":
+            CheckpointService.handleDesk(sp, action, t);
+            break;
+         case "guard_save":
+         case "guard_remove":
+            GuardService.handle(sp, action, t);
+            break;
+         case "parcel_save":
+         case "parcel_pack":
+         case "parcel_unpack_slot":
+         case "parcel_seal":
+         case "parcel_unseal":
+            ParcelService.handle(sp, action, t);
+            break;
+         case "barrier_save":
+            BarrierService.saveConfig(sp, t);
+            break;
+         case "barrier_toggle":
+            BarrierService.toggleManual(sp, t);
+            break;
+         case "drone_load":
+         case "drone_unload":
+         case "drone_pickup":
+         case "drone_launch":
+            DroneService.handle(sp, action, t);
+            break;
+         case "pstamp_open":
+         case "pstamp_save_catalog":
+         case "pstamp_print":
+         case "pstamp_affix_parcel":
+         case "pstamp_place_envelope":
+         case "pstamp_place_parcel":
+            PostageStampService.handle(sp, action, t);
+            break;
          case "reg_find":
             RegistryService.find(sp, t.getString("Query"), DigitalService.networkAt(sp, t));
             break;

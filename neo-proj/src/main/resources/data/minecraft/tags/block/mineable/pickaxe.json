@@ -8,6 +8,8 @@
     "signedsealed:filing_cabinet",
     "signedsealed:scanner",
     "signedsealed:computer",
-    "signedsealed:id_reader"
+    "signedsealed:id_reader",
+    "signedsealed:shutter_window",
+    "signedsealed:alarm"
   ]
 }

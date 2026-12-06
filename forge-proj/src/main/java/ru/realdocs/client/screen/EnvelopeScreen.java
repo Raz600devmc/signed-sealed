@@ -59,6 +59,10 @@ public final class EnvelopeScreen extends UiScreen {
    private int ph;
    private int cardX;
    private int cardW;
+   private boolean placingStamp;
+   private int stampInvIdx;
+   private final List<Integer> stampSlots = new ArrayList<>();
+   private final List<ru.realdocs.model.PostageStampModel> stampModels = new ArrayList<>();
 
    public EnvelopeScreen(InteractionHand hand, ItemStack readOnly) {
       super(Component.literal(L.t("Письмо")));
@@ -95,8 +99,32 @@ public final class EnvelopeScreen extends UiScreen {
       this.letterFont = this.m.blank() ? Fonts.HAND : Fonts.clamp(this.m.font);
       this.wax = this.m.wax;
       this.edited = false;
+      this.scanPostageStamps();
       if (this.m.broken() && this.view == 0) {
          this.view = 2;
+      }
+   }
+
+   private void scanPostageStamps() {
+      this.stampSlots.clear();
+      this.stampModels.clear();
+      if (this.minecraft == null || this.minecraft.player == null) return;
+      Inventory inv = this.minecraft.player.getInventory();
+      for (int i = 0; i < 36; i++) {
+         ItemStack s = inv.getItem(i);
+         if (s.getItem() instanceof ru.realdocs.item.PostageStampItem) {
+            CompoundTag st = Tags.element(s, ru.realdocs.item.PostageStampItem.TAG);
+            if (st != null && !st.getString("Name").isBlank()) {
+               this.stampSlots.add(i);
+               this.stampModels.add(ru.realdocs.model.PostageStampModel.fromTag(st));
+            }
+         }
+      }
+      if (this.stampModels.isEmpty()) {
+         this.placingStamp = false;
+         this.stampInvIdx = 0;
+      } else {
+         this.stampInvIdx = Math.max(0, Math.min(this.stampInvIdx, this.stampModels.size() - 1));
       }
    }
 
@@ -124,9 +152,40 @@ public final class EnvelopeScreen extends UiScreen {
          boolean canRead = i != 2 || this.m.state != MailModel.SEALED;
          this.button(tabs[i], tx + i * (tabW + 3), 8, tabW, 18, () -> {
             this.view = k;
+            if (k != 0) this.placingStamp = false;
             Sounds.play(Sounds.PAPER, 1.2F, 0.5F);
             this.rebuildWidgets();
          }).selected(this.view == i).enabled(canRead);
+      }
+
+      // Stamp placement toolbar under the envelope preview
+      this.scanPostageStamps();
+      if (this.readOnly == null && !this.stampModels.isEmpty() && this.m.postageStamps.size() < ru.realdocs.server.PostageStampService.MAX_STAMPS) {
+         int barY = this.height - 26;
+         int barW = Math.min(240, areaW - 44);
+         int bx = 12 + (areaW - barW) / 2;
+         if (this.stampModels.size() > 1) {
+            this.button("◀", bx - 20, barY, 18, 18, () -> {
+               this.stampInvIdx = (this.stampInvIdx + this.stampModels.size() - 1) % this.stampModels.size();
+               this.rebuildWidgets();
+            });
+            this.button("▶", bx + barW + 2, barY, 18, 18, () -> {
+               this.stampInvIdx = (this.stampInvIdx + 1) % this.stampModels.size();
+               this.rebuildWidgets();
+            });
+         }
+         ru.realdocs.model.PostageStampModel cur = this.stampModels.get(this.stampInvIdx);
+         String lbl = this.placingStamp
+            ? L.t("Кликните по конверту (Отмена)")
+            : "✉ " + L.t("Наклеить: ") + L.t(cur.name);
+         this.button(Ui.ellipsize(this.font, lbl, barW - 10), bx, barY, barW, 18, () -> {
+            this.placingStamp = !this.placingStamp;
+            if (this.placingStamp) {
+               this.view = 0;
+               this.info(L.t("Кликните по конверту в нужном месте · ПКМ — отмена"));
+            }
+            this.rebuildWidgets();
+         }).selected(this.placingStamp);
       }
 
       int x = this.cardX + 10;
@@ -337,13 +396,47 @@ public final class EnvelopeScreen extends UiScreen {
       s.sealer = this.m.sealer;
       s.font = this.editable() ? this.letterFont : this.m.font;
       s.postmark = this.m.postmark;
+      s.postageStamps.addAll(this.m.postageStamps);
       return s;
+   }
+
+   @Override
+   public boolean mouseClicked(double mx, double my, int btn) {
+      if (this.placingStamp && this.view == 0 && !this.stampModels.isEmpty()) {
+         if (btn == 1) {
+            this.placingStamp = false;
+            this.rebuildWidgets();
+            return true;
+         }
+         if (btn == 0 && mx >= this.px && mx <= this.px + this.pw && my >= this.py && my <= this.py + this.ph) {
+            float nx = (float)((mx - this.px) / this.pw);
+            float ny = (float)((my - this.py) / this.ph);
+            if (this.edited && this.editable()) {
+               this.send(MailService.SAVE, this.letterFont);
+               this.edited = false;
+            }
+            CompoundTag req = new CompoundTag();
+            req.putBoolean("Offhand", this.hand == InteractionHand.OFF_HAND);
+            req.putInt("Slot", this.stampSlots.get(this.stampInvIdx));
+            req.putFloat("X", nx);
+            req.putFloat("Y", ny);
+            ru.realdocs.client.ClientOffice.req("pstamp_place_envelope", req);
+            this.placingStamp = false;
+            Sounds.play(Sounds.PAPER, 1.35F, 0.7F);
+            return true;
+         }
+      }
+      return super.mouseClicked(mx, my, btn);
    }
 
    public void render(GuiGraphics g, int mx, int my, float pt) {
       this.renderBackground(g);
       MailModel s = this.shown();
-      int key = Objects.hash(this.view, s.to, s.from, s.text, s.state, s.wax, s.font, s.sealId, s.postmark, StampCache.version, this.pw);
+      int psHash = 0;
+      for (ru.realdocs.model.PostageStampModel.Placed p : s.postageStamps) {
+         psHash = psHash * 31 + p.contentHash();
+      }
+      int key = Objects.hash(this.view, s.to, s.from, s.text, s.state, s.wax, s.font, s.sealId, s.postmark, psHash, StampCache.version, this.pw);
       if (key != this.texKey) {
          this.texKey = key;
          int rpx = Math.max(400, Math.min(1400, (int)(this.pw * this.minecraft.getWindow().getGuiScale())));
@@ -416,6 +509,17 @@ public final class EnvelopeScreen extends UiScreen {
       }
 
       super.render(g, mx, my, pt);
+
+      // Floating live preview of the postage stamp under the mouse when choosing where to stick it!
+      if (this.placingStamp && this.view == 0 && !this.stampModels.isEmpty()
+            && mx >= this.px && mx <= this.px + this.pw && my >= this.py && my <= this.py + this.ph) {
+         ru.realdocs.model.PostageStampModel st = this.stampModels.get(this.stampInvIdx);
+         int scale = Math.max(1, Math.min(3, (int)Math.round(this.pw * 0.11 / ru.realdocs.model.PostageStampModel.W)));
+         int sw = ru.realdocs.model.PostageStampModel.W * scale;
+         int sh = ru.realdocs.model.PostageStampModel.H * scale;
+         PostageStampEditorScreen.drawStampMini(g, st, mx - sw / 2, my - sh / 2, scale);
+      }
+
       this.renderToast(g);
    }
 

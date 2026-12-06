@@ -41,6 +41,8 @@ public final class AdminService {
    public static final int TPL_EDIT = 15;
    public static final int REG_REVOKE = 20;
    public static final int REG_RESTORE = 21;
+   public static final int REG_DELETE = 22;
+   public static final int REG_PURGE_REVOKED = 23;
    public static final int MAX_BLANKS = 16;
 
    private AdminService() {
@@ -243,6 +245,77 @@ public final class AdminService {
       }
    }
 
+   public static AdminService.Result deleteReg(MinecraftServer server, boolean passport, String id) {
+      DocStore store = DocStore.get(server);
+      Map<String, DocStore.Rec> map = passport ? store.passes : store.docs;
+      DocStore.Rec r = map.get(id);
+      if (r == null) {
+         return AdminService.Result.fail(L.k("Записи ") + id + L.k(" нет в реестре."));
+      } else if (!r.revoked) {
+         return AdminService.Result.fail(L.k("Удалить навсегда можно только аннулированную запись."));
+      } else {
+         map.remove(id);
+         store.setDirty();
+         if (!passport) {
+            cleanupOfficeReg(server, id);
+         }
+         String what = passport ? L.k("Паспорт") : L.k("Документ");
+         String num = r.number.isEmpty() ? id : r.number;
+         return AdminService.Result.ok(what + " " + num + L.k(" удалён из реестра навсегда."));
+      }
+   }
+
+   public static AdminService.Result purgeRevoked(MinecraftServer server, boolean includeDocs) {
+      DocStore store = DocStore.get(server);
+      int removed = 0;
+      List<String> passIds = new ArrayList<>();
+      for (Entry<String, DocStore.Rec> e : store.passes.entrySet()) {
+         if (e.getValue().revoked) {
+            passIds.add(e.getKey());
+         }
+      }
+      for (String id : passIds) {
+         store.passes.remove(id);
+         removed++;
+      }
+      if (includeDocs) {
+         List<String> docIds = new ArrayList<>();
+         for (Entry<String, DocStore.Rec> e : store.docs.entrySet()) {
+            if (e.getValue().revoked) {
+               docIds.add(e.getKey());
+            }
+         }
+         for (String id : docIds) {
+            store.docs.remove(id);
+            cleanupOfficeReg(server, id);
+            removed++;
+         }
+      }
+      if (removed == 0) {
+         return AdminService.Result.fail(L.k("Нет аннулированных записей для удаления."));
+      }
+      store.setDirty();
+      return AdminService.Result.ok(L.k("Удалено аннулированных записей: ") + removed + ".");
+   }
+
+   private static void cleanupOfficeReg(MinecraftServer server, String docId) {
+      ru.realdocs.data.OfficeData od = ru.realdocs.data.OfficeData.get(server);
+      List<String> regNos = new ArrayList<>();
+      for (Entry<String, String> e : od.regs.entrySet()) {
+         if (docId.equals(e.getValue())) {
+            regNos.add(e.getKey());
+         }
+      }
+      if (!regNos.isEmpty()) {
+         for (String rn : regNos) {
+            od.regs.remove(rn);
+            od.regDocs.remove(rn);
+            od.superseded.remove(rn);
+         }
+         od.setDirty();
+      }
+   }
+
    public static boolean isAdmin(ServerPlayer sp) {
       return Perms.has(sp, Perms.ISSUE) || Perms.has(sp, Perms.PASSPORT_ISSUE) || Perms.has(sp, Perms.ADMIN);
    }
@@ -360,12 +433,22 @@ public final class AdminService {
                   default -> installPreset(server, id, sp.getUUID().toString(), actor);
                };
             }
-         } else if (action != 20 && action != 21) {
-            r = AdminService.Result.fail(L.k("Неизвестное действие."));
-         } else {
+         } else if (action == REG_REVOKE || action == REG_RESTORE || action == REG_DELETE) {
             boolean pass = count == 1;
             boolean allowed = pass ? Perms.has(sp, Perms.ADMIN) || Perms.has(sp, Perms.PASSPORT_ISSUE) : Perms.has(sp, Perms.ADMIN);
-            r = allowed ? setRevoked(server, pass, id, action == 20) : AdminService.Result.fail(L.k("Нет права аннулировать."));
+            if (!allowed) {
+               r = AdminService.Result.fail(L.k("Нет права управлять записями реестра."));
+            } else if (action == REG_DELETE) {
+               r = deleteReg(server, pass, id);
+            } else {
+               r = setRevoked(server, pass, id, action == REG_REVOKE);
+            }
+         } else if (action == REG_PURGE_REVOKED) {
+            boolean ad = Perms.has(sp, Perms.ADMIN);
+            boolean pt = Perms.has(sp, Perms.PASSPORT_ISSUE);
+            r = (ad || pt) ? purgeRevoked(server, ad) : AdminService.Result.fail(L.k("Нет права очищать реестр."));
+         } else {
+            r = AdminService.Result.fail(L.k("Неизвестное действие."));
          }
 
          if (r.ok()) {

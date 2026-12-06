@@ -10,7 +10,7 @@ Press **K** or type `/seal admin`. Tabs:
 |---|---|
 | **Stamps** | Stamp designs awaiting approval, handing out, revoking |
 | **Templates** | Passport, ID card, ticket and fine templates awaiting approval |
-| **Registry** | Search every issued document and passport, revoke them |
+| **Registry** | Search every issued document and passport, revoke, or permanently delete annulled entries |
 
 The number on a tab shows how many requests are waiting.
 
@@ -66,7 +66,7 @@ LuckPerms example — only the `criminal` group can forge documents:
 | `/seal passport revoke <template>` · `delete <template>` | Revoke or delete a template |
 | `/seal paper revoke` · `restore` | Revoke or reinstate a newspaper issue |
 
-A revoked document stays with the player, but every check shows **"Revoked"**.
+A revoked document stays with the player, but every check shows **"Revoked"**. In the Admin Panel (**Registry** tab), admins can permanently delete already-annulled documents or passports individually, or purge all annulled entries at once with confirmation.
 
 ## Data and backups
 

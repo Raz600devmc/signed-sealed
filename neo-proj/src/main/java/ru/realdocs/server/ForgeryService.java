@@ -112,6 +112,7 @@ public final class ForgeryService {
                wear(sp, kitHand, 1);
                give(sp, out);
                DocService.ok(sp, L.k("Подделка готова. Внешне её не отличить, но проверка по реестру её выдаст."));
+            AdvService.onForgery(sp);
                LOG.info("[Signed & Sealed] {} forged document {}", sp.getGameProfile().getName(), d.docId);
             }
          } else if (target.getItem() instanceof PassportItem) {
@@ -167,6 +168,7 @@ public final class ForgeryService {
                   wear(sp, kitHand, 1);
                   give(sp, out);
                   DocService.ok(sp, L.k("Подделка готова. Внешне её не отличить, но проверка по реестру её выдаст."));
+            AdvService.onForgery(sp);
                   LOG.info("[Signed & Sealed] {} forged document {} ({})", new Object[]{sp.getGameProfile().getName(), p.passId, p.serial});
                }
             }

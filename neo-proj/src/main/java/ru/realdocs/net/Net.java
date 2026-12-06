@@ -18,7 +18,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 public final class Net {
    /** Network version = mod MAJOR.MINOR: patch releases stay compatible, and a mismatch shows which versions clash. */
-   private static final String PROTOCOL = "2.5";
+   private static final String PROTOCOL = "2.6";
    private static final Map<Class<?>, Type<Net.Wrap>> TYPES = new HashMap<>();
 
    private Net() {

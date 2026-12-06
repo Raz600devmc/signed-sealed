@@ -137,7 +137,11 @@ public final class HeldTextures {
          return m;
       } else if (stack.getItem() instanceof ru.realdocs.item.EnvelopeItem) {
          ru.realdocs.model.MailModel mm = ru.realdocs.data.MailCodec.readMail(stack);
-         String base = "mail:" + mm.id + ":" + mm.to + ":" + mm.from + ":" + mm.state + ":" + mm.wax + ":" + mm.font + ":" + mm.postmark + ":" + ver();
+         int psHash = 0;
+         for (ru.realdocs.model.PostageStampModel.Placed p : mm.postageStamps) {
+            psHash = psHash * 31 + p.contentHash();
+         }
+         String base = "mail:" + mm.id + ":" + mm.to + ":" + mm.from + ":" + mm.state + ":" + mm.wax + ":" + mm.font + ":" + mm.postmark + ":" + psHash + ":" + ver();
          ResourceLocation f = get(base + ":f", () -> ru.realdocs.client.render.MailRenderer.front(mm, 420));
          ResourceLocation b = get(base + ":b", () -> ru.realdocs.client.render.MailRenderer.back(mm, 420, StampCache.INSTANCE));
          Doc3D.Model m = Doc3D.Model.sheet(0.62F, 0.62F * ru.realdocs.client.render.MailRenderer.EH / ru.realdocs.client.render.MailRenderer.EW, f, b, -1055539);
@@ -155,6 +159,31 @@ public final class HeldTextures {
       } else {
          return null;
       }
+   }
+
+   /** Dynamic transparent texture of all player-placed postage stamps on a ParcelItem (null if none). */
+   public static ResourceLocation parcelStamps(ItemStack stack) {
+      net.minecraft.nbt.CompoundTag p = ru.realdocs.data.Tags.element(stack, ru.realdocs.item.ParcelItem.TAG);
+      java.util.List<ru.realdocs.model.PostageStampModel.Placed> list = ru.realdocs.model.PostageStampModel.readPlacedList(
+         p, "PStamps", ru.realdocs.data.Tags.element(stack, "PostageStamp")
+      );
+      if (list.isEmpty()) {
+         return null;
+      }
+      int h = 1;
+      for (ru.realdocs.model.PostageStampModel.Placed pl : list) {
+         h = h * 31 + pl.contentHash();
+      }
+      return get("parcel_stamps:" + h, () -> {
+         int w = 256, ht = 216;
+         java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(w, ht, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+         java.awt.Graphics2D g = img.createGraphics();
+         for (ru.realdocs.model.PostageStampModel.Placed pl : list) {
+            ru.realdocs.client.render.MailRenderer.drawPerforatedStamp(g, pl.stamp, pl.x * w, pl.y * ht, 52.0, 62.0, pl.rot, null);
+         }
+         g.dispose();
+         return img;
+      });
    }
 
    /** Page of a newspaper as a texture (null while the layout is loading). */

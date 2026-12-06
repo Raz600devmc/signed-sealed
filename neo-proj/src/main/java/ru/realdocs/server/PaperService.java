@@ -259,6 +259,7 @@ public final class PaperService {
          if (publish) {
             sp.level().playSound(null, sp.blockPosition(), (SoundEvent)ModSounds.PRINT.get(), SoundSource.PLAYERS, 0.7F, 1.1F);
             DocService.ok(sp, L.k(NewspaperItem.kind(m.format)) + " «" + m.name + "» № " + m.issue + L.k(" опубликован. Тираж печатается на принтере."));
+         AdvService.onNewspaperPublished(sp);
             LOG.info("[Signed & Sealed] {} published \"{}\" No.{} ({})", new Object[]{sp.getGameProfile().getName(), m.name, m.issue, id});
          }
 

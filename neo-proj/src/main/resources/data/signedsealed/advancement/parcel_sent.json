@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "id": "signedsealed:parcel"
+    },
+    "title": {
+      "translate": "advancement.signedsealed.parcel_sent.title"
+    },
+    "description": {
+      "translate": "advancement.signedsealed.parcel_sent.desc"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "parent": "signedsealed:root"
+}

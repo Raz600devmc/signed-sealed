@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "signedsealed:archive_shelf"
+    "signedsealed:archive_shelf",
+    "signedsealed:inspector_desk"
   ]
 }

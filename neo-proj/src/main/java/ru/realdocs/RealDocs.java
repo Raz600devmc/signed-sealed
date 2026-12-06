@@ -19,6 +19,7 @@ import ru.realdocs.server.MailService;
 @Mod("signedsealed")
 public class RealDocs {
    public static final String MODID = "signedsealed";
+   public static final String VERSION = "2.6.1";
    public static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, "signedsealed");
    public static final DeferredHolder<CreativeModeTab, CreativeModeTab> TAB = TABS.register(
       "main",
@@ -30,6 +31,9 @@ public class RealDocs {
                output.accept((ItemLike)ModItems.NEWSPAPER.get());
                output.accept((ItemLike)ModItems.NOTICE_BOARD.get());
                output.accept((ItemLike)ModItems.ENVELOPE.get());
+               output.accept((ItemLike)ModItems.PARCEL.get());
+               output.accept((ItemLike)ModItems.POSTAGE_STAMP.get());
+               output.accept((ItemLike)ModItems.COURIER_DRONE.get());
                output.accept((ItemLike)ModItems.SEALING_WAX.get());
                output.accept((ItemLike)ModItems.FOLDER.get());
                output.accept((ItemLike)ModItems.FORGERY_KIT.get());
@@ -42,6 +46,11 @@ public class RealDocs {
                output.accept((ItemLike)ModBlocks.FILING_CABINET_ITEM.get());
                output.accept((ItemLike)ModBlocks.SCANNER_ITEM.get());
                output.accept((ItemLike)ModBlocks.COMPUTER_ITEM.get());
+               output.accept((ItemLike)ModBlocks.SHUTTER_WINDOW_ITEM.get());
+               output.accept((ItemLike)ModBlocks.ALARM_ITEM.get());
+               output.accept((ItemLike)ModBlocks.INSPECTOR_DESK_ITEM.get());
+               output.accept((ItemLike)ModBlocks.BARRIER_GATE_ITEM.get());
+               output.accept((ItemLike)ModItems.BORDER_GUARD.get());
             })
             .build()
    );
@@ -53,6 +62,7 @@ public class RealDocs {
       ModEntities.BLOCK_ENTITIES.register(modBus);
       ModEntities.ENTITIES.register(modBus);
       TABS.register(modBus);
+      modBus.addListener((net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent e) -> e.put(ModEntities.BORDER_GUARD.get(), ru.realdocs.entity.BorderGuardEntity.createAttributes().build()));
       modBus.addListener(Net::register);
       NeoForge.EVENT_BUS.register(Perms.class);
       NeoForge.EVENT_BUS.register(RdCommand.class);
@@ -61,5 +71,6 @@ public class RealDocs {
       NeoForge.EVENT_BUS.register(ru.realdocs.server.BackupService.class);
       NeoForge.EVENT_BUS.register(ru.realdocs.server.BureauService.class);
       NeoForge.EVENT_BUS.register(ru.realdocs.command.OfficeCommand.class);
+      Side.client(() -> () -> ru.realdocs.client.ClientHooks.initClient(container));
    }
 }

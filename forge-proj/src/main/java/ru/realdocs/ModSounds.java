@@ -16,6 +16,9 @@ public final class ModSounds {
    public static final RegistryObject<SoundEvent> SHRED = reg("shred");
    public static final RegistryObject<SoundEvent> PRINT = reg("print");
    public static final RegistryObject<SoundEvent> CLICK = reg("click");
+   public static final RegistryObject<SoundEvent> ALARM = reg("alarm");
+   public static final RegistryObject<SoundEvent> SHUTTER = reg("shutter");
+   public static final RegistryObject<SoundEvent> MUSIC_CHECKPOINT = reg("music.checkpoint_duty");
 
    private ModSounds() {
    }

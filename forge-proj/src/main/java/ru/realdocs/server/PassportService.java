@@ -425,6 +425,7 @@ public final class PassportService {
                            NbtCodec.writePass(stack, np);
                            DocService.ok(sp, (t.book() ? L.k("Паспорт оформлен. Номер: ") : L.k("Документ оформлен. Номер: ")) + np.serial + ".");
                            LOG.info("[Signed & Sealed] {} filled in passport {} ({})", new Object[]{np.holderName, np.passId, np.serial});
+                           AdvService.onPassportIssued(sp);
                         }
                      } else {
                         DocService.err(sp, L.k("Фото не подходит (PNG до ") + "16" + L.k(" КБ)."));
@@ -568,7 +569,7 @@ public final class PassportService {
          } else {
             for (DocModel.StampRef ref : p.stamps) {
                if (ref.forged) {
-                  StampModel sm = store.stamps.get(ref.id);
+                  StampModel sm = StampModel.resolve(store.stamps, ref.id);
                   lines.add(
                      L.k("Документ подлинный, но печать «")
                         + (sm == null ? ref.id : sm.org)
@@ -593,12 +594,18 @@ public final class PassportService {
                }
 
                for (DocModel.StampRef refx : p.stamps) {
-                  StampModel sm = store.stamps.get(refx.id);
+                  StampModel sm = StampModel.resolve(store.stamps, refx.id);
                   if (sm == null) {
                      lines.add(L.k("Отметка ") + refx.id + L.k(": удалена из реестра!"));
                   } else {
                      String st = sm.approved ? "" : L.k(" — ОТОЗВАНА");
-                     if (sm.kind == 1) {
+                     if (StampModel.ID_APPROVED.equals(refx.id)) {
+                        lines.add(L.k("Отметка КПП: ВЪЕЗД РАЗРЕШЁН") + (refx.date.isEmpty() ? "" : " (" + refx.date + ")"));
+                     } else if (StampModel.ID_EXIT.equals(refx.id)) {
+                        lines.add(L.k("Отметка КПП: ВЫЕЗД") + (refx.date.isEmpty() ? "" : " (" + refx.date + ")"));
+                     } else if (StampModel.ID_DENIED.equals(refx.id)) {
+                        lines.add(L.k("Отметка КПП: ОТКАЗ ВО ВЪЕЗДЕ") + (refx.date.isEmpty() ? "" : " (" + refx.date + ")"));
+                     } else if (sm.kind == 1) {
                         lines.add((refx.dir == 2 ? L.k("Выезд ") : L.k("Въезд ")) + refx.date + ", " + sm.org + st);
                      } else if (sm.kind == 2) {
                         lines.add(
@@ -645,38 +652,43 @@ public final class PassportService {
       } else {
          PassportTemplate t = store.templates.get(p.templateId);
          int spreads = t == null ? 3 : t.extraSides();
+         boolean isBook = t == null || t.book();
          boolean mark = sm.kind != 0;
-         if (mark && t != null && !t.book()) {
+         boolean builtinVerdict = StampModel.isBuiltin(sm.id);
+         if (mark && !isBook) {
             DocService.err(sp, L.k("Пограничные штампы и визы ставятся только в паспорт."));
             return false;
          } else {
             int page;
             if (want == null) {
-               page = mark ? firstFreeVisaPage(p, spreads) : 0;
+               if (isBook && spreads >= 1 && (builtinVerdict || sm.kind == 1)) {
+                  page = countOnPage(p, 1) < 12 ? 1 : firstFreeVisaPage(p, spreads, 2);
+               } else if (mark) {
+                  page = firstFreeVisaPage(p, spreads, sm.kind == 2 && spreads >= 2 ? 2 : 1);
+               } else {
+                  page = 0;
+               }
             } else {
                page = want.page;
             }
 
             if (page >= 0 && page <= spreads) {
-               if (!mark || page != 0 || t != null && !t.book()) {
-                  int onPage = 0;
-
-                  for (DocModel.StampRef r : p.stamps) {
-                     if (r.page == page) {
-                        onPage++;
-                     }
-                  }
-
-                  int limit = page != 0 && (t == null || t.book()) ? 8 : 4;
+               if (!mark || page != 0 || !isBook) {
+                  int onPage = countOnPage(p, page);
+                  int limit = isBook ? (page == 0 ? 4 : (page == 1 ? 12 : 8)) : 4;
                   if (onPage >= limit) {
                      DocService.err(sp, L.k("На этой странице уже нет места (") + limit + L.k(" отметок)."));
                      return false;
                   } else {
                      DocModel.StampRef ref;
                      if (want == null) {
-                        ref = page != 0 && (t == null || t.book())
-                           ? new DocModel.StampRef(sm.id, page, onPage % 2 == 0 ? 250 : 750, 220 + onPage / 2 * 190, onPage * 37 % 21 - 10, 100)
-                           : new DocModel.StampRef(sm.id, 0, 760, 760 - onPage % 3 * 60, onPage * 37 % 31 - 15, 100);
+                        if (isBook && page == 1 && (builtinVerdict || sm.kind == 1)) {
+                           ref = borderControlPlacement(p, sm, 1);
+                        } else {
+                           ref = page != 0 && isBook
+                              ? new DocModel.StampRef(sm.id, page, onPage % 2 == 0 ? 250 : 750, 220 + onPage / 2 * 190, onPage * 37 % 21 - 10, 100)
+                              : new DocModel.StampRef(sm.id, 0, 760, 760 - onPage % 3 * 60, onPage * 37 % 31 - 15, 100);
+                        }
                      } else {
                         ref = new DocModel.StampRef(sm.id, page, want.x, want.y, want.rot, want.scale);
                      }
@@ -685,6 +697,9 @@ public final class PassportService {
                      if (sm.kind == 1) {
                         int dir = want != null && want.dir != 0 ? want.dir : 1;
                         ref.extra(dir, want == null ? 0 : want.cat, today, "", "");
+                     } else if (builtinVerdict) {
+                        int dir = StampModel.ID_EXIT.equals(sm.id) ? 2 : (StampModel.ID_APPROVED.equals(sm.id) ? 1 : 0);
+                        ref.extra(dir, 0, today, "", "");
                      } else if (sm.kind == 2) {
                         int d = 30;
 
@@ -724,21 +739,65 @@ public final class PassportService {
       }
    }
 
-   private static int firstFreeVisaPage(PassportModel p, int spreads) {
-      for (int page = 1; page <= spreads; page++) {
-         int n = 0;
-
-         for (DocModel.StampRef r : p.stamps) {
-            if (r.page == page) {
-               n++;
-            }
+   private static int countOnPage(PassportModel p, int page) {
+      int n = 0;
+      for (DocModel.StampRef r : p.stamps) {
+         if (r.page == page) {
+            n++;
          }
+      }
+      return n;
+   }
 
-         if (n < 8) {
+   private static DocModel.StampRef borderControlPlacement(PassportModel p, StampModel sm, int page) {
+      // Dedicated Border Control spread (Spread 1, pages 3-4) cell centers in 0..1000 normalized coords:
+      // Left page top (Entry): (145, 335), (359, 335)
+      // Left page bottom (Exit): (145, 702), (359, 702)
+      // Right page (Denied 2x2): (641, 341), (855, 341), (641, 654), (855, 654)
+      int[][] slots;
+      int zone;
+      if (StampModel.ID_DENIED.equals(sm.id)) {
+         slots = new int[][]{{641, 341}, {855, 341}, {641, 654}, {855, 654}};
+         zone = 2;
+      } else if (StampModel.ID_EXIT.equals(sm.id)) {
+         slots = new int[][]{{145, 702}, {359, 702}};
+         zone = 1;
+      } else {
+         slots = new int[][]{{145, 335}, {359, 335}};
+         zone = 0;
+      }
+      int usedInZone = 0;
+      for (DocModel.StampRef r : p.stamps) {
+         if (r.page != page) continue;
+         boolean isDenied = StampModel.ID_DENIED.equals(r.id) || r.x > 500;
+         boolean isExit = StampModel.ID_EXIT.equals(r.id) || (!isDenied && (r.dir == 2 || r.y > 520));
+         int rz = isDenied ? 2 : (isExit ? 1 : 0);
+         if (rz == zone) {
+            usedInZone++;
+         }
+      }
+      int idx = usedInZone % slots.length;
+      int layer = usedInZone / slots.length;
+      int ox = (layer % 2 == 0 ? 1 : -1) * Math.min(18, layer * 10);
+      int oy = (layer % 2 == 0 ? 1 : -1) * Math.min(18, layer * 12);
+      int rot = ((usedInZone * 7 + zone * 3) % 11) - 5;
+      return new DocModel.StampRef(sm.id, page, slots[idx][0] + ox, slots[idx][1] + oy, rot, 76);
+   }
+
+   private static int firstFreeVisaPage(PassportModel p, int spreads, int startPage) {
+      int from = Math.max(1, Math.min(startPage, spreads));
+      for (int page = from; page <= spreads; page++) {
+         int limit = page == 1 ? 12 : 8;
+         if (countOnPage(p, page) < limit) {
             return page;
          }
       }
-
+      for (int page = 1; page < from; page++) {
+         int limit = page == 1 ? 12 : 8;
+         if (countOnPage(p, page) < limit) {
+            return page;
+         }
+      }
       return spreads >= 1 ? spreads : 0;
    }
 

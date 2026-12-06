@@ -49,6 +49,11 @@ public class OfficeData extends SavedData {
    /** "p:uuid" or "o:orgId" -> computer inbox entries, oldest first. */
    public final Map<String, List<CompoundTag>> inbox = new HashMap<>();
    public int inboxCounter;
+   /** Player uuid -> advancement milestone counters. */
+   public final Map<String, CompoundTag> stats = new HashMap<>();
+   /** Custom player-created postage stamps saved to server catalog. */
+   public final Map<String, CompoundTag> postageStamps = new LinkedHashMap<>();
+   public int stampCounter;
 
    public static OfficeData get(MinecraftServer server) {
       return (OfficeData)server.overworld().getDataStorage().computeIfAbsent(new Factory<OfficeData>(OfficeData::new, (tag, reg) -> load(tag), null), NAME);
@@ -440,6 +445,16 @@ public class OfficeData extends SavedData {
          d.superseded.put(k, sp.getString(k));
       }
 
+      CompoundTag sts = tag.getCompound("Stats");
+      for (String k : sts.getAllKeys()) {
+         d.stats.put(k, sts.getCompound(k).copy());
+      }
+      CompoundTag pss = tag.getCompound("PostageStamps");
+      for (String k : pss.getAllKeys()) {
+         d.postageStamps.put(k, pss.getCompound(k).copy());
+      }
+      d.stampCounter = tag.getInt("StampCounter");
+
       return d;
    }
 
@@ -550,6 +565,19 @@ public class OfficeData extends SavedData {
 
       tag.put("Inbox", ib);
       tag.putInt("InboxCounter", this.inboxCounter);
+      CompoundTag sts = new CompoundTag();
+      for (Entry<String, CompoundTag> e : this.stats.entrySet()) {
+         if (!e.getValue().isEmpty()) {
+            sts.put(e.getKey(), e.getValue().copy());
+         }
+      }
+      tag.put("Stats", sts);
+      CompoundTag pss = new CompoundTag();
+      for (Entry<String, CompoundTag> e : this.postageStamps.entrySet()) {
+         pss.put(e.getKey(), e.getValue().copy());
+      }
+      tag.put("PostageStamps", pss);
+      tag.putInt("StampCounter", this.stampCounter);
       return tag;
    }
 }

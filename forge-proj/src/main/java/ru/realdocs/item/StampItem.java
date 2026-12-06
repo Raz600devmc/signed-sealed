@@ -23,12 +23,24 @@ public class StampItem extends Item {
 
    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
       ItemStack stack = player.getItemInHand(hand);
-      if (!level.isClientSide && player instanceof ServerPlayer sp) {
+      if (level.isClientSide) {
+         ru.realdocs.Side.client(() -> ru.realdocs.client.ui.StampAnim::triggerHand);
+      } else if (player instanceof ServerPlayer sp) {
          DocService.applyStamp(sp, hand);
          player.getCooldowns().addCooldown(this, 15);
       }
 
       return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+   }
+
+   @Override
+   public void initializeClient(java.util.function.Consumer<net.minecraftforge.client.extensions.common.IClientItemExtensions> consumer) {
+      consumer.accept(new net.minecraftforge.client.extensions.common.IClientItemExtensions() {
+         @Override
+         public net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer getCustomRenderer() {
+            return ru.realdocs.client.held.HeldItemRenderer.get();
+         }
+      });
    }
 
    public Component getName(ItemStack stack) {

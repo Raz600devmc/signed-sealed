@@ -24,6 +24,14 @@ public final class HeldItemRenderer extends BlockEntityWithoutLevelRenderer {
    }
 
    public void renderByItem(ItemStack stack, ItemDisplayContext ctx, PoseStack ps, MultiBufferSource buf, int light, int overlay) {
+      if (stack.getItem() instanceof ru.realdocs.item.ParcelItem) {
+         Parcel3D.render(stack, ps, buf, light, overlay);
+         return;
+      }
+      if (stack.getItem() instanceof ru.realdocs.item.StampItem) {
+         Stamp3D.render(stack, ctx, ps, buf, light, overlay);
+         return;
+      }
       Doc3D.Model m = HeldTextures.model(stack, false);
       if (m != null) {
          ps.pushPose();

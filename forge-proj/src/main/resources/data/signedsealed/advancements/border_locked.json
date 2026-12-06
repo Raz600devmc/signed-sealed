@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "item": "signedsealed:border_guard"
+    },
+    "title": {
+      "translate": "advancement.signedsealed.border_locked.title"
+    },
+    "description": {
+      "translate": "advancement.signedsealed.border_locked.desc"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "parent": "signedsealed:first_passport"
+}

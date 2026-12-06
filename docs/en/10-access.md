@@ -50,3 +50,34 @@ It accepts **passports, ID cards, tickets and documents** (for example passes) a
 1. City hall issues a document from the **Pass** template. In "Details" they set the holder to `Alex`, the zone to `Warehouse` and an expiry date.
 2. A reader at the warehouse door accepts "Documents & passes", with zone `Warehouse` and mode "Check only".
 3. Alex presents the pass, the reader sends a signal, and the door opens. A pass that belongs to someone else, has expired or was revoked won't work.
+
+---
+
+## Border checkpoints (2.6)
+
+### Border Shutter Window (`signedsealed:shutter_window`)
+*Papers, Please*–style checkpoint booth window with a rolling steel shutter and two-sided document pass-through tray.
+- When open, visitors can place a passport, document, envelope, newspaper or folder onto the counter (visible in 3D); the inspector picks it up from the other side, stamps it, and slides it back.
+- `Shift + right-click` with an empty hand (owner/allowed) or a **redstone signal** toggles the shutter.
+
+### Checkpoint Alarm (`signedsealed:alarm`)
+Wall-mounted flashing red beacon and siren horn. Toggled by right-click, redstone, or automatically by a Border Guard NPC / Barrier Gate. Emits light (`14`), loops a siren sound, and outputs redstone (`15`) to chain alarms or lock down nearby shutters.
+
+### Inspector's Desk (`signedsealed:inspector_desk`)
+Wooden desk with an upright **4-slot stamp rack** (showing each stamp's real ink color in 3D), a **6-slot paper blotter**, and built-in border verdict stamps (**ENTRY** / **EXIT** / **DENIED**).
+- Right-click with a stamp or paper to place it straight onto the desk.
+- Right-click empty-handed to manage items, configure lock/access, or **quick-stamp** the top document on the desk with one click.
+
+### Customizable Border Guard NPC (`signedsealed:border_guard`)
+Right-click a block to post a guard facing you. Travelers right-click the guard with a passport, ID card, ticket or document for inspection.
+- **Configuration** (`Shift + right-click` empty-handed, 4 tabs):
+  - **Post:** custom name/title, 4 uniform skins, stationary/invulnerable toggles, co-admin access (`@Organization`), dismiss button.
+  - **Rules:** accepted document types, filter, pass zone, required stamp/visa, authenticity & expiry checks, holder-only mode, and check / punch / keep modes.
+  - **Dialogue:** editable greeting, approval, denial, and forgery alert phrases.
+  - **Actions & Log:** auto-open nearby ticket gates, doors, barrier gates, and shutters on approval; trigger nearby alarms and close shutters on denial/forgery; inspection log.
+
+### Checkpoint Barrier Gate & Vehicle Inspection (`signedsealed:barrier_gate`)
+Motorized barrier pedestal with an animated 3D striped boom arm (**2–5 blocks wide**) and solid collision that stops vanilla mounts (horses, donkeys, camels, boats, minecarts) and modded vehicles (cars, trucks, planes via `IItemHandler` capability).
+- Auto-scans approaching mounted players, checks driver documents, and searches driver inventory, passengers, and vehicle trunks/saddlebags for configurable **contraband**.
+- Opens via redstone, manual owner toggle, or an adjacent Border Guard NPC; can trigger nearby alarms on forgery or contraband detection.
+- `Shift + right-click` empty-handed (owner) opens settings and the passage log.

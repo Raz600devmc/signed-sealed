@@ -34,6 +34,8 @@ public final class MailModel {
    public int font = 6;
    /** Date stamped by the mail when sent (not covered by the seal). */
    public String postmark = "";
+   /** Player-affixed postage stamps on the front of the envelope (up to 6, custom x/y positions). */
+   public final List<PostageStampModel.Placed> postageStamps = new java.util.ArrayList<>();
 
    public boolean sealed() {
       return this.state == SEALED;

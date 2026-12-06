@@ -73,5 +73,13 @@ public class EnvelopeItem extends Item {
             tips.add(L.c(L.k("Не запечатано")).withStyle(ChatFormatting.DARK_GRAY));
          }
       }
+      if (!m.postageStamps.isEmpty()) {
+         StringBuilder sb = new StringBuilder();
+         for (int i = 0; i < m.postageStamps.size(); i++) {
+            if (i > 0) sb.append(", ");
+            sb.append(m.postageStamps.get(i).stamp.name);
+         }
+         tips.add(L.c("✉ " + L.k("Марки: ") + sb).withStyle(ChatFormatting.AQUA));
+      }
    }
 }

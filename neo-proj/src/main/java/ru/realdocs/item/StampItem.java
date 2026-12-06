@@ -24,7 +24,9 @@ public class StampItem extends Item {
 
    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
       ItemStack stack = player.getItemInHand(hand);
-      if (!level.isClientSide && player instanceof ServerPlayer sp) {
+      if (level.isClientSide) {
+         ru.realdocs.Side.client(() -> ru.realdocs.client.ui.StampAnim::triggerHand);
+      } else if (player instanceof ServerPlayer sp) {
          DocService.applyStamp(sp, hand);
          player.getCooldowns().addCooldown(this, 15);
       }

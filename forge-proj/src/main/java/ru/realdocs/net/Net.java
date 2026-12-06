@@ -13,7 +13,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class Net {
    /** Network version = mod MAJOR.MINOR: patch releases stay compatible, and a mismatch shows which versions clash. */
-   private static final String PROTOCOL = "2.5";
+   private static final String PROTOCOL = "2.6";
    public static final SimpleChannel CH = NetworkRegistry.newSimpleChannel(new ResourceLocation("signedsealed", "main"), () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
    private static int nextId = 0;
 

@@ -1,6 +1,6 @@
 # 📖 Signed & Sealed — Complete Guide
 
-> A Minecraft mod (NeoForge 1.21.1 · Forge 1.20.1) about paper bureaucracy on roleplay servers: documents, hand-drawn signatures, stamps, passports, tickets, newspapers, mail, archives, computers and pass readers.
+> A Minecraft mod (NeoForge 1.21.1 · Forge 1.20.1) about paper bureaucracy on roleplay servers: documents, hand-drawn signatures, stamps, passports, tickets, newspapers, mail, parcels, archives, OfficeOS 98 computers and border checkpoints.
 >
 > 🇷🇺 [Русская версия](../ru/README.md)
 
@@ -21,11 +21,11 @@
 3. [Signatures](03-signatures.md) — drawing a signature, several signers, signature requests
 4. [Stamps](04-stamps.md) — designer, approval, handing out, placing, sealing wax
 5. [Passports, ID cards, tickets, fines](05-passports.md) — country templates, photo, issuing
-6. [Mail](06-mail.md) — envelopes, wax seals, mailboxes, mailing lists, delivery receipts
+6. [Mail](06-mail.md) — envelopes, parcels, postage stamps, courier drones, wax seals, mailboxes, mailing lists
 7. [Newspapers, leaflets, posters, notice boards](07-newspapers.md)
-8. [Office](08-office.md) — printer, shredder, folders, archive shelves, filing cabinets, scanner, computer
+8. [Office](08-office.md) — printer, shredder, folders, archive shelves, filing cabinets, scanner, OfficeOS 98 computer, Clippy & retro settings
 9. [Organizations and document templates](09-organizations.md)
-10. [Access control](10-access.md) — ticket gates, document readers, passes with expiry, zones, redstone
+10. [Access control & border checkpoints](10-access.md) — ticket gates, document readers, shutter windows, alarms, inspector's desk, Border Guard NPC, barrier gate with vehicle inspection
 11. [Verification and forgery](11-forgery.md) — inspection, UV light, magnifier, forgery kit
 12. [Administration](12-admin.md) — admin panel, permissions, backups
 13. [Recipes and FAQ](13-faq.md)
@@ -40,7 +40,8 @@
 | Look closely (UV, magnifier) | **V** key |
 | Show a document to a player | `/seal show <player>` |
 | Admin panel | **K** key or `/seal admin` |
-| Configure a block (gate, reader, scanner) | Shift + right-click with an empty hand (owner only) |
+| Configure a block / NPC (gate, reader, barrier, guard) | Shift + right-click with an empty hand (owner) |
+| Retro mode settings (loader, menu, music) | Mods → Signed & Sealed → Config (or Start menu in OfficeOS 98) |
 | Back up the registry now | `/seal backup` |
 
 > Commands also work as `/signedsealed …`. The in-game UI follows your Minecraft language (English, Russian, German).

@@ -36,6 +36,8 @@ public final class AdminScreen extends UiScreen {
    private boolean presetEditor;
    private String query = "";
    private int scroll;
+   private boolean confirmRegDelete;
+   private boolean confirmRegPurge;
    private UiField search;
    private final PageTexture preview = new PageTexture();
    private int previewKey = Integer.MIN_VALUE;
@@ -100,8 +102,26 @@ public final class AdminScreen extends UiScreen {
          this.button(L.t("Найти"), lx + lw - 56, this.listY + 26, 56, 18, () -> {
             this.query = this.search.getValue().trim();
             this.scroll = 0;
+            this.confirmRegDelete = false;
+            this.confirmRegPurge = false;
             this.refresh();
          }).primary();
+         int revCount = this.revokedCount();
+         if (revCount > 0) {
+            String purgeLbl = this.confirmRegPurge
+               ? L.t("Точно удалить аннулированные (") + revCount + ")?"
+               : L.t("Очистить аннулированные (") + revCount + ")";
+            this.button(purgeLbl, lx, this.listY + this.listH - 24, lw, 18, () -> {
+               if (!this.confirmRegPurge) {
+                  this.confirmRegPurge = true;
+                  this.rebuildWidgets();
+               } else {
+                  this.confirmRegPurge = false;
+                  this.confirmRegDelete = false;
+                  this.act(23, "", 0);
+               }
+            }).danger();
+         }
       } else {
          this.search = null;
          int half = (lw - 4) / 2;
@@ -328,9 +348,25 @@ public final class AdminScreen extends UiScreen {
             }
 
             if (r.revoked()) {
-               this.button(L.t("Вернуть в силу"), x, y, w, () -> this.act(21, this.selected, r.passport() ? 1 : 0)).primary();
+               this.button(L.t("Вернуть в силу"), x, y, half, () -> {
+                  this.confirmRegDelete = false;
+                  this.act(21, this.selected, r.passport() ? 1 : 0);
+               }).primary();
+               String delLbl = this.confirmRegDelete ? L.t("Точно удалить?") : L.t("Удалить навсегда");
+               this.button(delLbl, x + half + 6, y, w - half - 6, () -> {
+                  if (!this.confirmRegDelete) {
+                     this.confirmRegDelete = true;
+                     this.rebuildWidgets();
+                  } else {
+                     this.confirmRegDelete = false;
+                     this.act(22, this.selected, r.passport() ? 1 : 0);
+                  }
+               }).danger();
             } else {
-               this.button(L.t("Аннулировать"), x, y, w, () -> this.act(20, this.selected, r.passport() ? 1 : 0)).danger();
+               this.button(L.t("Аннулировать"), x, y, w, () -> {
+                  this.confirmRegDelete = false;
+                  this.act(20, this.selected, r.passport() ? 1 : 0);
+               }).danger();
             }
          }
 
@@ -424,6 +460,16 @@ public final class AdminScreen extends UiScreen {
       return null;
    }
 
+   private int revokedCount() {
+      int n = 0;
+      for (Packets.AdminData.Reg r : this.data.registry) {
+         if (r.revoked()) {
+            n++;
+         }
+      }
+      return n;
+   }
+
    private boolean canGive() {
       return this.tab == 0 && this.stamp(this.selected) != null && this.stamp(this.selected).approved
          || this.tab == 1 && this.tpl(this.selected) != null && this.tpl(this.selected).approved();
@@ -442,10 +488,11 @@ public final class AdminScreen extends UiScreen {
       List<AdminScreen.Row> rows = this.rows();
       String cnt = String.valueOf(rows.size());
       g.drawString(this.font, cnt, this.listX + this.listW - 10 - this.font.width(cnt), this.listY + 6, -6253953, false);
-      int areaH = this.listY + this.listH - 6 - this.rowsY;
+      int listBottom = this.tab == 2 && this.revokedCount() > 0 ? this.listY + this.listH - 28 : this.listY + this.listH - 6;
+      int areaH = listBottom - this.rowsY;
       int visible = Math.max(1, areaH / 24);
       this.scroll = Math.max(0, Math.min(this.scroll, Math.max(0, rows.size() - visible)));
-      g.enableScissor(this.listX + 1, this.rowsY, this.listX + this.listW - 1, this.listY + this.listH - 4);
+      g.enableScissor(this.listX + 1, this.rowsY, this.listX + this.listW - 1, listBottom);
 
       for (int i = 0; i < visible + 1 && i + this.scroll < rows.size(); i++) {
          AdminScreen.Row r = rows.get(i + this.scroll);
@@ -612,7 +659,9 @@ public final class AdminScreen extends UiScreen {
          }
 
          if (this.canGive()) {
-            Ui.section(g, this.font, this.data.players.isEmpty() ? L.t("Кому выдать — никого нет онлайн") : L.t("Кому выдать — нажмите на ники"), x, labelY, w);
+            Ui.section(
+               g, this.font, this.data.players.isEmpty() ? L.t("Кому выдать — никого нет онлайн") : L.t("Кому выдать — нажмите на ники"), x, labelY, w
+            );
             if (this.tab == 1) {
                int by = this.detY + this.detH - 10 - 20 - 30;
                String n = String.valueOf(this.blanks);
@@ -625,25 +674,31 @@ public final class AdminScreen extends UiScreen {
    }
 
    public boolean mouseClicked(double mx, double my, int button) {
+      if (super.mouseClicked(mx, my, button)) {
+         return true;
+      }
+      int listBottom = this.tab == 2 && this.revokedCount() > 0 ? this.listY + this.listH - 28 : this.listY + this.listH - 4;
       if (button == 0
          && mx >= (double)(this.listX + 6)
          && mx < (double)(this.listX + this.listW - 6)
          && my >= (double)this.rowsY
-         && my < (double)(this.listY + this.listH - 4)) {
+         && my < (double)listBottom) {
          List<AdminScreen.Row> rows = this.rows();
          int i = (int)((my - (double)this.rowsY) / 24.0) + this.scroll;
          if (i >= 0 && i < rows.size()) {
             this.selected = rows.get(i).id();
+            this.confirmRegDelete = false;
+            this.confirmRegPurge = false;
             this.previewKey = Integer.MIN_VALUE;
             this.rebuildWidgets();
             return true;
          }
       }
 
-      return super.mouseClicked(mx, my, button);
+      return false;
    }
 
-   public boolean mouseScrolled(double mx, double my, double scrollX, double delta) {
+   public boolean mouseScrolled(double mx, double my, double sx, double delta) {
       if (mx >= (double)this.listX && mx < (double)(this.listX + this.listW)) {
          this.scroll = this.scroll - (int)Math.signum(delta) * 2;
          if (this.scroll < 0) {
@@ -652,7 +707,7 @@ public final class AdminScreen extends UiScreen {
 
          return true;
       } else {
-         return super.mouseScrolled(mx, my, scrollX, delta);
+         return super.mouseScrolled(mx, my, sx, delta);
       }
    }
 

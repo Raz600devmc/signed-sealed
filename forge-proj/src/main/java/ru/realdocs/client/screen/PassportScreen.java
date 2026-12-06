@@ -447,8 +447,24 @@ public final class PassportScreen extends ViewerScreen {
          int x = this.panelX + 8;
          int w = this.panelW - 16;
          this.button("◀", x, this.nextY, 22, () -> this.turn(-1)).enabled(this.spread > 0);
-         this.button(this.spread == 0 ? L.t("Данные") : L.t("Визы ") + this.spread + " / " + this.spreads(), x + 26, this.nextY, w - 52, () -> {
-            this.spread = this.spread == 0 ? 1 : 0;
+         String spreadLabel;
+         if (this.spread == 0) {
+            spreadLabel = L.t("Данные");
+         } else if (this.spread == 1) {
+            spreadLabel = L.t("КПП · Отметки");
+         } else {
+            int visaIdx = this.spread - 1;
+            int visaTotal = Math.max(1, this.spreads() - 1);
+            spreadLabel = L.t("Визы ") + visaIdx + " / " + visaTotal;
+         }
+         this.button(spreadLabel, x + 26, this.nextY, w - 52, () -> {
+            if (this.spread == 0) {
+               this.spread = 1;
+            } else if (this.spread == 1 && this.spreads() >= 2) {
+               this.spread = 2;
+            } else {
+               this.spread = 0;
+            }
             this.tool.anims.clear();
             this.rebuildWidgets();
          });

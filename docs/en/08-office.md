@@ -73,3 +73,8 @@ Every player has an **inbox** that opens from any computer.
 - The recipient is told that a new document is waiting in their inbox.
 - Inbox actions: **take** the original, **print a copy**, **return to sender**, **delete**.
 - An inbox holds up to 60 entries.
+
+### Clippy assistant & Retro Mode client settings
+
+- **OfficeOS 98** includes an animated **Clippy** paperclip helper with contextual tips (toggleable anytime from the bubble or taskbar icon; your preference is saved).
+- Open **Start → Retro Settings** inside OfficeOS 98 (or **Mods → Signed & Sealed → Config** from the main menu) to configure the optional nostalgic **Retro Mode** (`config/signedsealed-client.toml`): OfficeOS 98 startup loading screen, BIOS/CRT intro, world loading screen, custom checkpoint main menu, and *"Checkpoint Duty"* menu music with volume control. All retro features are disabled by default.

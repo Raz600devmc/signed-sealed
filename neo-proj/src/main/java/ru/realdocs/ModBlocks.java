@@ -33,6 +33,22 @@ public final class ModBlocks {
    public static final DeferredHolder<Block, Block> ID_READER = BLOCKS.register("id_reader", () -> new ru.realdocs.block.ReaderBlock(office()));
    public static final DeferredHolder<Block, Block> SCANNER = BLOCKS.register("scanner", () -> new TerminalBlock(office(), true, 1.0, 0.0, 2.0, 15.0, 5.0, 14.0));
    public static final DeferredHolder<Block, Block> COMPUTER = BLOCKS.register("computer", () -> new TerminalBlock(office(), false, 0.5, 0.0, 0.5, 15.5, 14.0, 15.5));
+   public static final DeferredHolder<Block, Block> SHUTTER_WINDOW = BLOCKS.register("shutter_window", () -> new ru.realdocs.block.ShutterWindowBlock(office()));
+   public static final DeferredHolder<Block, Block> ALARM = BLOCKS.register(
+      "alarm", () -> new ru.realdocs.block.AlarmBlock(office().lightLevel(s -> s.getValue(ru.realdocs.block.AlarmBlock.ACTIVE) ? 14 : 0))
+   );
+   public static final DeferredHolder<Block, Block> INSPECTOR_DESK = BLOCKS.register("inspector_desk", () -> new ru.realdocs.block.InspectorDeskBlock(wood()));
+   public static final DeferredHolder<Block, Block> BARRIER_GATE = BLOCKS.register("barrier_gate", () -> new ru.realdocs.block.BarrierGateBlock(office()));
+   public static final DeferredHolder<Block, Block> BARRIER_ARM = BLOCKS.register(
+      "barrier_arm",
+      () -> new ru.realdocs.block.BarrierArmBlock(
+         net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
+            .mapColor(MapColor.NONE)
+            .strength(-1.0F, 3600000.0F)
+            .noLootTable()
+            .noOcclusion()
+      )
+   );
    public static final DeferredHolder<Item, Item> TICKET_GATE_ITEM = ModItems.ITEMS.register("ticket_gate", () -> new BlockItem((Block)TICKET_GATE.get(), new Properties()));
    public static final DeferredHolder<Item, Item> ARCHIVE_SHELF_ITEM = ModItems.ITEMS.register("archive_shelf", () -> new BlockItem((Block)ARCHIVE_SHELF.get(), new Properties()));
    public static final DeferredHolder<Item, Item> FILING_CABINET_ITEM = ModItems.ITEMS.register("filing_cabinet", () -> new BlockItem((Block)FILING_CABINET.get(), new Properties()));
@@ -43,6 +59,10 @@ public final class ModBlocks {
       .register("printer", () -> new BlockItem((Block)PRINTER.get(), new Properties()));
    public static final DeferredHolder<Item, Item> SHREDDER_ITEM = ModItems.ITEMS
       .register("shredder", () -> new BlockItem((Block)SHREDDER.get(), new Properties()));
+   public static final DeferredHolder<Item, Item> SHUTTER_WINDOW_ITEM = ModItems.ITEMS.register("shutter_window", () -> new BlockItem((Block)SHUTTER_WINDOW.get(), new Properties()));
+   public static final DeferredHolder<Item, Item> ALARM_ITEM = ModItems.ITEMS.register("alarm", () -> new BlockItem((Block)ALARM.get(), new Properties()));
+   public static final DeferredHolder<Item, Item> INSPECTOR_DESK_ITEM = ModItems.ITEMS.register("inspector_desk", () -> new BlockItem((Block)INSPECTOR_DESK.get(), new Properties()));
+   public static final DeferredHolder<Item, Item> BARRIER_GATE_ITEM = ModItems.ITEMS.register("barrier_gate", () -> new BlockItem((Block)BARRIER_GATE.get(), new Properties()));
 
    private ModBlocks() {
    }
