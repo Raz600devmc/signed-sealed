@@ -16,6 +16,11 @@ Compatible with **2.6.0** servers and clients (network protocol remains `2.6`).
   - **"Checkpoint Duty" Main Menu Music** with an independent **0–100% volume control** (works with either the custom or vanilla main menu).
   - **Clippy Assistant toggle** in OfficeOS 98 is now persisted across sessions in `signedsealed-client.toml`.
 
+**Real Recorded Sound Effects (CC0 Foley Overhaul)**
+- Replaced all 10 synthesized sound effects (`paper`, `page`, `card`, `stamp`, `pen`, `click`, `print`, `shred`, `shutter`, `alarm`) with **24 real-world microphone foley recordings** (CC0 1.0 Public Domain, documented in `CREDITS-SOUNDS.md`).
+- Added natural multi-take variations in `sounds.json` (2–3 distinct real recordings per frequent interaction: rustling paper, turning book/passport pages, plastic ID card snaps/taps, wooden & self-inking rubber stamps, pen signature strokes, real office mouse clicks, office printers, crosscut paper shredders, and metallic rolling shutters).
+- Mastered every SFX to 44.1 kHz mono OGG Vorbis with consistent loudness and OpenAL 3D spatial attenuation; calibrated the industrial checkpoint horn (`alarm.ogg`) cleanly to the 28-tick (`1.40s`) alarm beacon cycle.
+
 **Bug Fixes & Polish**
 - **Barrier Gate Alarm Duration:** Fixed `BarrierService` passing ticks instead of seconds to `AlarmBlock.trigger`, which caused sirens to blare for 160 seconds instead of 8 seconds.
 - **Courier Drone Reliability & Security:**
@@ -49,6 +54,11 @@ Compatible with **2.6.0** servers and clients (network protocol remains `2.6`).
   - **Кастомное главное меню КПП** (арт вечерней будки инспектора с параллаксом и логотипом).
   - **Музыка «Checkpoint Duty»** в главном меню с отдельной регулировкой громкости **0–100%** (работает как с кастомным, так и со стандартным меню).
   - Настройка **Скрепки-помощника** в «КанцОС 98» теперь сохраняется между запусками в `signedsealed-client.toml`.
+
+**Реальные записанные звуки (CC0-фоли вместо синтеза)**
+- Все 10 синтезированных звуковых эффектов (`paper`, `page`, `card`, `stamp`, `pen`, `click`, `print`, `shred`, `shutter`, `alarm`) полностью заменены на **24 реальные микрофонные фоли-записи** под лицензией CC0 1.0 Public Domain (подробный список источников — в `CREDITS-SOUNDS.md`).
+- В `sounds.json` добавлены живые вариации (по 2–3 разных дубля на частые действия: шуршание бумаги, перелистывание страниц паспорта и газет, щелчки и постукивания пластиковых ID-карт, тяжёлая резиновая и автоматическая печати, росчерки ручки по бумаге, реальные клики компьютерной мыши, офисный принтер, шредер для бумаги и металлические рольставни КПП).
+- Все эффекты сведены по громкости и перекодированы в 44,1 кГц моно OGG Vorbis для корректного 3D-позиционирования OpenAL; промышленный ревун тревоги (`alarm.ogg`) точно откалиброван под 28-тиковый цикл (`1,40 с`) блока сирены.
 
 **Исправления ошибок и полировка**
 - **Сирена от шлагбаума:** исправлена передача тиков вместо секунд в `AlarmBlock.trigger` — ранее сирена могла выть 160 секунд вместо 8.

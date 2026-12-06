@@ -1,49 +1,62 @@
 {
   "paper": {
     "sounds": [
-      "signedsealed:paper"
+      "signedsealed:paper",
+      "signedsealed:paper2",
+      "signedsealed:paper3"
     ],
     "subtitle": "subtitles.signedsealed.paper"
   },
   "page": {
     "sounds": [
-      "signedsealed:page"
+      "signedsealed:page",
+      "signedsealed:page2",
+      "signedsealed:page3"
     ],
     "subtitle": "subtitles.signedsealed.page"
   },
   "card": {
     "sounds": [
-      "signedsealed:card"
+      "signedsealed:card",
+      "signedsealed:card2",
+      "signedsealed:card3"
     ],
     "subtitle": "subtitles.signedsealed.card"
   },
   "stamp": {
     "sounds": [
-      "signedsealed:stamp"
+      "signedsealed:stamp",
+      "signedsealed:stamp2",
+      "signedsealed:stamp3"
     ],
     "subtitle": "subtitles.signedsealed.stamp"
   },
   "pen": {
     "sounds": [
-      "signedsealed:pen"
+      "signedsealed:pen",
+      "signedsealed:pen2",
+      "signedsealed:pen3"
     ],
     "subtitle": "subtitles.signedsealed.pen"
   },
   "shred": {
     "sounds": [
-      "signedsealed:shred"
+      "signedsealed:shred",
+      "signedsealed:shred2"
     ],
     "subtitle": "subtitles.signedsealed.shred"
   },
   "print": {
     "sounds": [
-      "signedsealed:print"
+      "signedsealed:print",
+      "signedsealed:print2"
     ],
     "subtitle": "subtitles.signedsealed.print"
   },
   "click": {
     "sounds": [
-      "signedsealed:click"
+      "signedsealed:click",
+      "signedsealed:click2"
     ]
   },
   "alarm": {
@@ -54,7 +67,8 @@
   },
   "shutter": {
     "sounds": [
-      "signedsealed:shutter"
+      "signedsealed:shutter",
+      "signedsealed:shutter2"
     ],
     "subtitle": "subtitles.signedsealed.shutter"
   },
