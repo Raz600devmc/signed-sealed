@@ -360,17 +360,66 @@ public final class ParcelLockerService {
       }
    }
 
-   /** Finds a loaded Parcel Locker by code (e.g. "POST-01") in a server level for Courier Drone delivery! */
-   public static ParcelLockerBE findByCode(ServerLevel sl, String code) {
-      Set<BlockPos> set = ParcelLockerBE.loadedIn(sl.dimension());
-      if (set == null || code == null || code.isBlank()) return null;
-      String q = code.trim();
-      if (q.startsWith("#")) q = q.substring(1).trim();
-      for (BlockPos p : set) {
-         if (sl.isLoaded(p) && sl.getBlockEntity(p) instanceof ParcelLockerBE be) {
-            if (be.code.equalsIgnoreCase(q)) return be;
+   /** Lists all registered Parcel Lockers in this dimension (persisted across chunk unloads, live-synced when loaded). */
+   public static java.util.List<ru.realdocs.data.OfficeData.LockerRef> listLockersIn(ServerLevel sl) {
+      String dim = sl.dimension().location().toString();
+      ru.realdocs.data.OfficeData od = ru.realdocs.data.OfficeData.get(sl.getServer());
+      // Ensure all currently loaded Parcel Lockers are synced into OfficeData
+      Set<BlockPos> loaded = ParcelLockerBE.loadedIn(sl.dimension());
+      if (loaded != null) {
+         for (BlockPos p : loaded) {
+            if (sl.isLoaded(p) && sl.getBlockEntity(p) instanceof ParcelLockerBE be) {
+               od.putLocker(dim, p.asLong(), be.code, be.ownerName, be.countFreeCells());
+            }
          }
       }
+      java.util.List<ru.realdocs.data.OfficeData.LockerRef> res = new java.util.ArrayList<>();
+      java.util.List<String> stale = new java.util.ArrayList<>();
+      for (Map.Entry<String, ru.realdocs.data.OfficeData.LockerRef> e : od.lockers.entrySet()) {
+         ru.realdocs.data.OfficeData.LockerRef lr = e.getValue();
+         if (!lr.dim.equals(dim)) continue;
+         BlockPos bp = BlockPos.of(lr.posLong);
+         if (sl.isLoaded(bp)) {
+            if (sl.getBlockEntity(bp) instanceof ParcelLockerBE be) {
+               lr.code = be.code;
+               lr.ownerName = be.ownerName;
+               lr.freeCells = be.countFreeCells();
+            } else {
+               stale.add(e.getKey());
+               continue;
+            }
+         }
+         res.add(lr);
+      }
+      if (!stale.isEmpty()) {
+         for (String k : stale) od.lockers.remove(k);
+         od.setDirty();
+      }
+      res.sort(java.util.Comparator.comparing(a -> a.code, String.CASE_INSENSITIVE_ORDER));
+      return res;
+   }
+
+   /** Finds the BlockPos of any Parcel Locker by code (e.g. "POST-01" or "#POST-01"), even in unloaded chunks. */
+   public static BlockPos findLockerPos(ServerLevel sl, String code) {
+      if (code == null || code.isBlank()) return null;
+      String q = code.trim();
+      if (q.startsWith("#")) q = q.substring(1).trim();
+      for (ru.realdocs.data.OfficeData.LockerRef lr : listLockersIn(sl)) {
+         if (lr.code.equalsIgnoreCase(q)) {
+            return BlockPos.of(lr.posLong);
+         }
+      }
+      return null;
+   }
+
+   /** Finds a Parcel Locker by code in a server level (auto-loads its chunk if needed for Courier Drone delivery!). */
+   public static ParcelLockerBE findByCode(ServerLevel sl, String code) {
+      BlockPos p = findLockerPos(sl, code);
+      if (p == null) return null;
+      if (sl.getBlockEntity(p) instanceof ParcelLockerBE be) {
+         return be;
+      }
+      ru.realdocs.data.OfficeData.get(sl.getServer()).removeLocker(sl.dimension().location().toString(), p.asLong());
       return null;
    }
 

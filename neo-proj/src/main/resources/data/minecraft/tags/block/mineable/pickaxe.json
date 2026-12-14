@@ -15,6 +15,7 @@
     "signedsealed:parcel_locker",
     "signedsealed:newsstand",
     "signedsealed:queue_terminal",
-    "signedsealed:queue_display"
+    "signedsealed:queue_display",
+    "signedsealed:multi_part"
   ]
 }

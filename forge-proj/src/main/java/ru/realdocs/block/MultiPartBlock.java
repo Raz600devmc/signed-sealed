@@ -111,10 +111,28 @@ public class MultiPartBlock extends Block implements EntityBlock {
    }
 
    @Override
+   public float getDestroyProgress(BlockState state, Player player, BlockGetter level, BlockPos pos) {
+      BlockPos master = masterOf(level, pos);
+      if (master != null) {
+         if (level.getBlockEntity(master) instanceof ru.realdocs.blockentity.OfficeBE obe && obe.protectedFrom(player)) {
+            return 0.0F;
+         }
+         BlockState ms = level.getBlockState(master);
+         if (!(ms.getBlock() instanceof MultiPartBlock) && !ms.isAir()) {
+            return ms.getDestroyProgress(player, level, master);
+         }
+      }
+      return super.getDestroyProgress(state, player, level, pos);
+   }
+
+   @Override
    public void playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
       if (!level.isClientSide) {
          BlockPos master = masterOf(level, pos);
          if (master != null && !master.equals(pos)) {
+            if (level.getBlockEntity(master) instanceof ru.realdocs.blockentity.OfficeBE obe && obe.protectedFrom(player)) {
+               return;
+            }
             BlockState ms = level.getBlockState(master);
             if (!(ms.getBlock() instanceof MultiPartBlock) && !ms.isAir()) {
                level.destroyBlock(master, !player.isCreative());
@@ -187,6 +205,7 @@ public class MultiPartBlock extends Block implements EntityBlock {
             if (level.getBlockEntity(p) instanceof MultiPartBE be) {
                be.masterPos = origin.immutable();
                be.setChanged();
+               level.sendBlockUpdated(p, part, part, 3);
             }
          }
       }

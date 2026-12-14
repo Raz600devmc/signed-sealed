@@ -70,6 +70,10 @@ public class NewsstandBlock extends OfficeBlock implements EntityBlock {
                }
                be.stock = 0;
             }
+            if (be.vaultCount > 0) {
+               ru.realdocs.server.FeeUtil.dropCurrency(level, pos, be.priceItem, be.vaultCount);
+               be.vaultCount = 0;
+            }
          }
       }
       super.onRemove(state, level, pos, newState, moving);

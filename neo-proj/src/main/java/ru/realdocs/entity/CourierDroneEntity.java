@@ -1,6 +1,7 @@
 package ru.realdocs.entity;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -20,11 +21,13 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import ru.realdocs.ModItems;
+import ru.realdocs.block.ParcelLockerBlock;
 import ru.realdocs.server.DroneService;
 
-/** Autonomous 3D postal Courier Drone (NeoForge 1.21.1). */
+/** Autonomous 3D postal Courier Drone (NeoForge 1.21.1): flies physically to players or 2x2 Parcel Lockers! */
 public class CourierDroneEntity extends Entity {
    public static final int STATE_IDLE = 0;
    public static final int STATE_LAUNCH = 1;
@@ -38,6 +41,11 @@ public class CourierDroneEntity extends Entity {
    public String ownerUuid = "";
    public String ownerName = "";
    public BlockPos homePos = BlockPos.ZERO;
+   public BlockPos targetLockerPos = BlockPos.ZERO;
+   public String targetRecipient = "";
+   public boolean hasTargetLocker;
+   public boolean deliveredToLocker;
+   public int hoverTicks;
    public int flightTicks;
    public float rotorAngle;
    public float prevRotorAngle;
@@ -132,6 +140,47 @@ public class CourierDroneEntity extends Entity {
       return InteractionResult.sidedSuccess(this.level().isClientSide);
    }
 
+   /** Computes the crisp hover position right in front of the center of a 2x2 Parcel Locker. */
+   public static Vec3 lockerHoverPoint(ServerLevel sl, BlockPos lockerPos) {
+      Direction facing = Direction.NORTH;
+      if (sl.isLoaded(lockerPos)) {
+         BlockState st = sl.getBlockState(lockerPos);
+         if (st.hasProperty(ParcelLockerBlock.FACING)) {
+            facing = st.getValue(ParcelLockerBlock.FACING);
+         }
+      }
+      Direction right = facing.getCounterClockWise();
+      double cx = lockerPos.getX() + 0.5 + right.getStepX() * 0.5 + facing.getStepX() * 1.15;
+      double cy = lockerPos.getY() + 1.65;
+      double cz = lockerPos.getZ() + 0.5 + right.getStepZ() * 0.5 + facing.getStepZ() * 1.15;
+      return new Vec3(cx, cy, cz);
+   }
+
+   /** Computes the center of the 2x2 Parcel Locker cabinet so the hovering drone faces it cleanly. */
+   public static Vec3 lockerFaceTarget(ServerLevel sl, BlockPos lockerPos) {
+      Direction facing = Direction.NORTH;
+      if (sl.isLoaded(lockerPos)) {
+         BlockState st = sl.getBlockState(lockerPos);
+         if (st.hasProperty(ParcelLockerBlock.FACING)) {
+            facing = st.getValue(ParcelLockerBlock.FACING);
+         }
+      }
+      Direction right = facing.getCounterClockWise();
+      return new Vec3(
+         lockerPos.getX() + 0.5 + right.getStepX() * 0.5,
+         lockerPos.getY() + 1.25,
+         lockerPos.getZ() + 0.5 + right.getStepZ() * 0.5
+      );
+   }
+
+   private void faceToward(Vec3 target) {
+      double dx = target.x - this.getX();
+      double dz = target.z - this.getZ();
+      if (dx * dx + dz * dz > 1.0E-4) {
+         this.setYRot((float)(Math.atan2(dz, dx) * 180.0 / Math.PI) - 90.0F);
+      }
+   }
+
    @Override
    public void tick() {
       super.tick();
@@ -160,12 +209,49 @@ public class CourierDroneEntity extends Entity {
       }
 
       this.flightTicks++;
-      if (this.flightTicks % 16 == 0) {
+      if (this.flightTicks == 1 || this.flightTicks % 22 == 0) {
          sl.playSound(null, this.blockPosition(), (SoundEvent)ru.realdocs.ModSounds.DRONE_HUM.get(), SoundSource.NEUTRAL, 0.45F, 1.0F);
       }
 
       if (st == STATE_LAUNCH) {
          this.noPhysics = true;
+         if (this.hasTargetLocker) {
+            Vec3 goal = lockerHoverPoint(sl, this.targetLockerPos);
+            double dx = goal.x - this.getX();
+            double dz = goal.z - this.getZ();
+            double horizDist = Math.sqrt(dx * dx + dz * dz);
+            double totalStartDist = Math.sqrt(this.homePos.distSqr(this.targetLockerPos));
+
+            // Nearby Parcel Locker (<= 96 blocks): visible, continuous 3D flight all the way to the locker!
+            if (totalStartDist <= 96.0) {
+               double cruiseY = Math.max(this.homePos.getY(), this.targetLockerPos.getY()) + Math.min(6.5, Math.max(3.2, totalStartDist * 0.18));
+               if (horizDist <= 7.5 || this.flightTicks >= 260) {
+                  this.flightTicks = 0;
+                  this.hoverTicks = 0;
+                  this.setDroneState(STATE_DELIVER);
+                  return;
+               }
+               double vy = Math.max(-0.22, Math.min(0.28, (cruiseY - this.getY()) * 0.16));
+               double spd = Math.min(0.42, Math.max(0.22, horizDist * 0.08));
+               Vec3 step = new Vec3((dx / horizDist) * spd, vy, (dz / horizDist) * spd);
+               this.setPos(this.getX() + step.x, this.getY() + step.y, this.getZ() + step.z);
+               this.faceToward(goal);
+               return;
+            }
+
+            // Far Parcel Locker (> 96 blocks): climb smoothly toward locker heading, then swoop in over the destination!
+            Vec3 vel = new Vec3(0.0, 0.26, 0.0);
+            if (horizDist > 1.0) {
+               vel = vel.add((dx / horizDist) * 0.24, 0.0, (dz / horizDist) * 0.24);
+               this.faceToward(goal);
+            }
+            this.setPos(this.getX() + vel.x, this.getY() + vel.y, this.getZ() + vel.z);
+            if (this.flightTicks >= 38) {
+               DroneService.onLaunchFinished(sl, this);
+            }
+            return;
+         }
+
          Vec3 vel = new Vec3(0.0, 0.26, 0.0);
          ServerPlayer target = sl.getServer().getPlayerList().getPlayerByName(this.getTargetName());
          if (target != null && target.level() == sl) {
@@ -173,15 +259,46 @@ public class CourierDroneEntity extends Entity {
             Vec3 horiz = new Vec3(to.x, 0, to.z);
             if (horiz.lengthSqr() > 1.0) {
                vel = vel.add(horiz.normalize().scale(0.18));
+               this.faceToward(target.position());
             }
+         } else {
+            this.setYRot(this.getYRot() + 4.0F);
          }
          this.setPos(this.getX() + vel.x, this.getY() + vel.y, this.getZ() + vel.z);
-         this.setYRot(this.getYRot() + 4.0F);
          if (this.flightTicks >= 42) {
             DroneService.onLaunchFinished(sl, this);
          }
       } else if (st == STATE_DELIVER) {
          this.noPhysics = true;
+         if (this.hasTargetLocker) {
+            Vec3 hoverGoal = lockerHoverPoint(sl, this.targetLockerPos);
+            Vec3 faceGoal = lockerFaceTarget(sl, this.targetLockerPos);
+            Vec3 diff = hoverGoal.subtract(this.position());
+            double dist = diff.length();
+
+            if (this.hoverTicks > 0 || dist < 0.65 || this.flightTicks >= 130) {
+               this.hoverTicks++;
+               double bob = Math.sin(this.hoverTicks * 0.35) * 0.04;
+               this.setPos(hoverGoal.x, hoverGoal.y + bob, hoverGoal.z);
+               this.faceToward(faceGoal);
+               if (this.hoverTicks == 10 && !this.deliveredToLocker) {
+                  this.deliveredToLocker = true;
+                  DroneService.completeLockerDelivery(sl, this);
+               }
+               if (this.hoverTicks >= 24) {
+                  this.flightTicks = 0;
+                  this.hoverTicks = 0;
+                  this.setDroneState(STATE_RETURN);
+               }
+            } else {
+               double spd = Math.min(dist, Math.max(0.18, Math.min(0.36, dist * 0.14)));
+               Vec3 step = diff.normalize().scale(spd);
+               this.setPos(this.getX() + step.x, this.getY() + step.y, this.getZ() + step.z);
+               this.faceToward(dist < 3.0 ? faceGoal : hoverGoal);
+            }
+            return;
+         }
+
          ServerPlayer target = sl.getServer().getPlayerList().getPlayerByName(this.getTargetName());
          if (target == null || target.level() != sl) {
             DroneService.deliverOfflineFallback(sl, this);
@@ -195,14 +312,29 @@ public class CourierDroneEntity extends Entity {
          } else {
             Vec3 step = diff.normalize().scale(Math.min(dist, 0.34));
             this.setPos(this.getX() + step.x, this.getY() + step.y, this.getZ() + step.z);
-            this.setYRot((float)(Math.atan2(diff.z, diff.x) * 180.0 / Math.PI) - 90.0F);
+            this.faceToward(goal);
          }
       } else if (st == STATE_RETURN) {
          this.noPhysics = true;
-         this.setPos(this.getX(), this.getY() + 0.30, this.getZ());
-         this.setYRot(this.getYRot() + 6.0F);
-         if (this.flightTicks >= 32) {
-            DroneService.finishReturn(sl, this);
+         ServerPlayer sender = ru.realdocs.server.BureauService.online(sl.getServer(), this.ownerUuid);
+         if (sender != null && sender.level() == sl && sender.distanceToSqr(this) <= 64.0 * 64.0) {
+            Vec3 backGoal = sender.position().add(0.0, sender.getBbHeight() + 0.65, 0.0);
+            Vec3 diff = backGoal.subtract(this.position());
+            double dist = diff.length();
+            if (dist < 1.5 || this.flightTicks >= 95) {
+               DroneService.finishReturn(sl, this);
+               return;
+            }
+            double lift = this.flightTicks < 10 ? 0.16 : 0.0;
+            Vec3 step = diff.normalize().scale(Math.min(dist, 0.42)).add(0.0, lift, 0.0);
+            this.setPos(this.getX() + step.x, this.getY() + step.y, this.getZ() + step.z);
+            this.faceToward(backGoal);
+         } else {
+            this.setPos(this.getX(), this.getY() + 0.30, this.getZ());
+            this.setYRot(this.getYRot() + 6.0F);
+            if (this.flightTicks >= 32) {
+               DroneService.finishReturn(sl, this);
+            }
          }
       }
    }
@@ -226,6 +358,11 @@ public class CourierDroneEntity extends Entity {
       this.ownerUuid = tag.getString("OwnerUuid");
       this.ownerName = tag.getString("OwnerName");
       this.homePos = BlockPos.of(tag.getLong("HomePos"));
+      this.hasTargetLocker = tag.getBoolean("HasLocker");
+      this.targetLockerPos = BlockPos.of(tag.getLong("LockerPos"));
+      this.targetRecipient = tag.getString("Recipient");
+      this.deliveredToLocker = tag.getBoolean("DelivLocker");
+      this.hoverTicks = tag.getInt("HoverTicks");
       this.flightTicks = tag.getInt("FlightTicks");
    }
 
@@ -240,6 +377,11 @@ public class CourierDroneEntity extends Entity {
       tag.putString("OwnerUuid", this.ownerUuid);
       tag.putString("OwnerName", this.ownerName);
       tag.putLong("HomePos", this.homePos.asLong());
+      tag.putBoolean("HasLocker", this.hasTargetLocker);
+      tag.putLong("LockerPos", this.targetLockerPos.asLong());
+      tag.putString("Recipient", this.targetRecipient);
+      tag.putBoolean("DelivLocker", this.deliveredToLocker);
+      tag.putInt("HoverTicks", this.hoverTicks);
       tag.putInt("FlightTicks", this.flightTicks);
    }
 }

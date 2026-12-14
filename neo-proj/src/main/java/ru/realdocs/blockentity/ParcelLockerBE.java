@@ -43,6 +43,29 @@ public class ParcelLockerBE extends OfficeBE {
       super.setLevel(level);
       if (level != null && !level.isClientSide) {
          LOADED.computeIfAbsent(level.dimension(), k -> ConcurrentHashMap.newKeySet()).add(this.worldPosition.immutable());
+         this.registerInWorld();
+      }
+   }
+
+   @Override
+   public void sync() {
+      super.sync();
+      this.registerInWorld();
+   }
+
+   public int countFreeCells() {
+      int n = 0;
+      for (int i = 0; i < CELL_COUNT; i++) {
+         if (this.cells[i].item.isEmpty()) n++;
+      }
+      return n;
+   }
+
+   public void registerInWorld() {
+      if (this.level instanceof net.minecraft.server.level.ServerLevel sl) {
+         ru.realdocs.data.OfficeData.get(sl.getServer()).putLocker(
+            sl.dimension().location().toString(), this.worldPosition.asLong(), this.code, this.ownerName, this.countFreeCells()
+         );
       }
    }
 
@@ -117,6 +140,7 @@ public class ParcelLockerBE extends OfficeBE {
             this.payouts.put(c.getString("K"), new CodPayout(c.getString("Item"), c.getInt("Cnt")));
          }
       }
+      this.registerInWorld();
    }
 
    public static final class Cell {

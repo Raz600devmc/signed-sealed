@@ -60,7 +60,7 @@ public class CourierDroneItem extends Item {
    @Override
    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tips, TooltipFlag flag) {
       tips.add(L.c(L.k("ПКМ по блоку — развернуть курьер-дрон")).withStyle(ChatFormatting.GRAY));
-      tips.add(L.c(L.k("Доставляет письма и посылки игрокам по воздуху (или в почтовый ящик)")).withStyle(ChatFormatting.DARK_GRAY));
+      tips.add(L.c(L.k("Доставляет посылки и письма игрокам или прямо в почтоматы 2×2")).withStyle(ChatFormatting.DARK_GRAY));
       tips.add(L.c(L.k("Shift+ПКМ по дрону — забрать обратно в инвентарь")).withStyle(ChatFormatting.DARK_GRAY));
    }
 }

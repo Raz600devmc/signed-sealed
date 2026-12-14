@@ -62,6 +62,72 @@ public class OfficeData extends SavedData {
    public final List<CompoundTag> wirePosts = new ArrayList<>();
    /** Electronic Queue channels: lower(queueId) -> QueueState (3.0.0). */
    public final Map<String, OfficeData.QueueState> queues = new LinkedHashMap<>();
+   /** Global Parcel Locker registry: "dim|posLong" -> LockerRef (persists across chunk unloads). */
+   public final Map<String, OfficeData.LockerRef> lockers = new LinkedHashMap<>();
+
+   public static String lockerKey(String dim, long posLong) {
+      return dim + "|" + posLong;
+   }
+
+   public void putLocker(String dim, long posLong, String code, String ownerName, int freeCells) {
+      OfficeData.LockerRef r = new OfficeData.LockerRef();
+      r.dim = dim == null ? "minecraft:overworld" : dim;
+      r.posLong = posLong;
+      r.code = code == null || code.isBlank() ? "POST-01" : code;
+      r.ownerName = ownerName == null ? "" : ownerName;
+      r.freeCells = Math.max(0, Math.min(12, freeCells));
+      this.lockers.put(lockerKey(r.dim, r.posLong), r);
+      this.setDirty();
+   }
+
+   public void removeLocker(String dim, long posLong) {
+      if (this.lockers.remove(lockerKey(dim, posLong)) != null) {
+         this.setDirty();
+      }
+   }
+
+   public String nextUniqueLockerCode(String dim) {
+      for (int i = 1; i <= 999; i++) {
+         String cand = String.format("POST-%02d", i);
+         boolean used = false;
+         for (OfficeData.LockerRef r : this.lockers.values()) {
+            if (r.dim.equals(dim) && r.code.equalsIgnoreCase(cand)) {
+               used = true;
+               break;
+            }
+         }
+         if (!used) return cand;
+      }
+      return "POST-01";
+   }
+
+   public static final class LockerRef {
+      public String dim = "minecraft:overworld";
+      public long posLong;
+      public String code = "POST-01";
+      public String ownerName = "";
+      public int freeCells = 12;
+
+      public CompoundTag write() {
+         CompoundTag t = new CompoundTag();
+         t.putString("Dim", this.dim);
+         t.putLong("Pos", this.posLong);
+         t.putString("Code", this.code);
+         t.putString("Owner", this.ownerName);
+         t.putInt("Free", this.freeCells);
+         return t;
+      }
+
+      public static LockerRef read(CompoundTag t) {
+         LockerRef r = new LockerRef();
+         r.dim = t.contains("Dim") ? t.getString("Dim") : "minecraft:overworld";
+         r.posLong = t.getLong("Pos");
+         r.code = t.contains("Code") && !t.getString("Code").isBlank() ? t.getString("Code") : "POST-01";
+         r.ownerName = t.getString("Owner");
+         r.freeCells = Math.max(0, Math.min(12, t.getInt("Free")));
+         return r;
+      }
+   }
 
    public OfficeData.WantedEntry wantedOf(String name) {
       return name == null || name.isBlank() ? null : this.wanted.get(key(name));
@@ -573,6 +639,11 @@ public class OfficeData extends SavedData {
          OfficeData.QueueState q = OfficeData.QueueState.read(ql.getCompound(i));
          d.queues.put(key(q.id), q);
       }
+      ListTag ll = tag.getList("Lockers", 10);
+      for (int i = 0; i < ll.size(); i++) {
+         OfficeData.LockerRef lr = OfficeData.LockerRef.read(ll.getCompound(i));
+         d.lockers.put(lockerKey(lr.dim, lr.posLong), lr);
+      }
 
       return d;
    }
@@ -715,6 +786,9 @@ public class OfficeData extends SavedData {
       ListTag ql = new ListTag();
       for (OfficeData.QueueState q : this.queues.values()) ql.add(q.write());
       tag.put("Queues", ql);
+      ListTag ll = new ListTag();
+      for (OfficeData.LockerRef lr : this.lockers.values()) ll.add(lr.write());
+      tag.put("Lockers", ll);
       return tag;
    }
 }

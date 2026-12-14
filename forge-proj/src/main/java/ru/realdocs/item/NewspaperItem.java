@@ -37,6 +37,9 @@ public class NewspaperItem extends Item {
       net.minecraft.core.Direction face = ctx.getClickedFace();
       if (player == null || !player.isSecondaryUseActive() || !face.getAxis().isHorizontal()) {
          return net.minecraft.world.InteractionResult.PASS;
+      } else if (ctx.getLevel().getBlockState(ctx.getClickedPos()).getBlock() instanceof ru.realdocs.block.NewsstandBlock
+         || ctx.getLevel().getBlockState(ctx.getClickedPos()).getBlock() instanceof ru.realdocs.block.MultiPartBlock) {
+         return net.minecraft.world.InteractionResult.PASS;
       } else {
          ItemStack stack = ctx.getItemInHand();
          PaperCodec.Ref r = PaperCodec.ref(stack);

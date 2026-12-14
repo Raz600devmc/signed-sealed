@@ -43,8 +43,18 @@ public class ParcelLockerBlock extends OfficeBlock implements EntityBlock {
    public void setPlacedBy(Level level, BlockPos pos, BlockState state, LivingEntity placer, ItemStack stack) {
       if (!level.isClientSide) {
          MultiPartBlock.placeSpan(level, pos, state.getValue(FACING), 2, 2, MultiPartBlock.KIND_CABINET);
-         if (placer instanceof ServerPlayer sp && level.getBlockEntity(pos) instanceof ParcelLockerBE be) {
-            be.claim(sp);
+         if (level instanceof net.minecraft.server.level.ServerLevel sl && level.getBlockEntity(pos) instanceof ParcelLockerBE be) {
+            if (placer instanceof ServerPlayer sp) {
+               be.claim(sp);
+            }
+            be.code = ru.realdocs.data.OfficeData.get(sl.getServer()).nextUniqueLockerCode(sl.dimension().location().toString());
+            be.sync();
+            if (placer instanceof ServerPlayer sp) {
+               sp.displayClientMessage(
+                  ru.realdocs.L.c(ru.realdocs.L.k("Почтомат установлен · Адрес для дронов: #") + be.code).withStyle(net.minecraft.ChatFormatting.GREEN),
+                  true
+               );
+            }
          }
       }
    }
@@ -62,6 +72,9 @@ public class ParcelLockerBlock extends OfficeBlock implements EntityBlock {
       if (!state.is(newState.getBlock())) {
          if (!level.isClientSide) {
             MultiPartBlock.clearSpan(level, pos, state.getValue(FACING), 2, 2);
+            if (level instanceof net.minecraft.server.level.ServerLevel sl) {
+               ru.realdocs.data.OfficeData.get(sl.getServer()).removeLocker(sl.dimension().location().toString(), pos.asLong());
+            }
          }
          if (level.getBlockEntity(pos) instanceof ParcelLockerBE be) {
             for (ParcelLockerBE.Cell c : be.cells) {
@@ -70,6 +83,10 @@ public class ParcelLockerBlock extends OfficeBlock implements EntityBlock {
                   c.clear();
                }
             }
+            for (ParcelLockerBE.CodPayout p : be.payouts.values()) {
+               ru.realdocs.server.FeeUtil.dropCurrency(level, pos, p.itemId, p.count);
+            }
+            be.payouts.clear();
          }
       }
       super.onRemove(state, level, pos, newState, moving);

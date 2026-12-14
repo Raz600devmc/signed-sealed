@@ -2,6 +2,9 @@ package ru.realdocs.blockentity;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import ru.realdocs.ModEntities;
@@ -24,5 +27,17 @@ public class MultiPartBE extends BlockEntity {
    public void load(CompoundTag tag) {
       super.load(tag);
       this.masterPos = BlockPos.of(tag.getLong("Master"));
+   }
+
+   @Override
+   public CompoundTag getUpdateTag() {
+      CompoundTag tag = new CompoundTag();
+      tag.putLong("Master", this.masterPos.asLong());
+      return tag;
+   }
+
+   @Override
+   public Packet<ClientGamePacketListener> getUpdatePacket() {
+      return ClientboundBlockEntityDataPacket.create(this);
    }
 }

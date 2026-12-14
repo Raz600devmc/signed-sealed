@@ -86,6 +86,7 @@ public class ShutterWindowBlock extends OfficeBlock implements EntityBlock {
    public void setPlacedBy(Level level, BlockPos pos, BlockState state, LivingEntity placer, ItemStack stack) {
       if (!level.isClientSide && placer instanceof ServerPlayer sp && level.getBlockEntity(pos) instanceof ShutterBE be) {
          be.claim(sp);
+         be.publishSnapshot();
       }
    }
 
@@ -104,7 +105,7 @@ public class ShutterWindowBlock extends OfficeBlock implements EntityBlock {
          case WEST -> 1.0 - lz;
          default -> lx;
       };
-      return mx <= 0.17;
+      return mx <= 0.22;
    }
 
    @Override
@@ -134,6 +135,9 @@ public class ShutterWindowBlock extends OfficeBlock implements EntityBlock {
    public static void setOpen(Level level, BlockPos pos, BlockState state, boolean open) {
       if (state.getBlock() instanceof ShutterWindowBlock && state.getValue(OPEN) != open) {
          level.setBlock(pos, state.setValue(OPEN, open), 3);
+         if (level.getBlockEntity(pos) instanceof ShutterBE be) {
+            be.publishSnapshot();
+         }
          level.playSound(null, pos, (SoundEvent)ModSounds.SHUTTER.get(), SoundSource.BLOCKS, 0.9F, open ? 1.08F : 0.92F);
       }
    }

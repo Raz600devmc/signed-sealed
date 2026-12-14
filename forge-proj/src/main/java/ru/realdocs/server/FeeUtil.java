@@ -104,4 +104,16 @@ public final class FeeUtil {
          left -= k;
       }
    }
+
+   public static void dropCurrency(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos, String itemId, int amount) {
+      Item item = resolve(itemId);
+      if (item == Items.AIR || amount <= 0) return;
+      int max = Math.max(1, item.getMaxStackSize());
+      int left = amount;
+      while (left > 0) {
+         int k = Math.min(left, max);
+         net.minecraft.world.Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, new ItemStack(item, k));
+         left -= k;
+      }
+   }
 }
