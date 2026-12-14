@@ -132,6 +132,13 @@ public final class ClientOffice {
                mc.setScreen(new ru.realdocs.client.screen.NewsstandScreen(t));
             }
             break;
+         case "queue_cfg":
+            if (mc.screen instanceof ru.realdocs.client.screen.QueueDisplayConfigScreen qs && qs.isFor(t)) {
+               qs.update(t);
+            } else {
+               mc.setScreen(new ru.realdocs.client.screen.QueueDisplayConfigScreen(t));
+            }
+            break;
          case "wanted_data":
             if (mc.screen instanceof ru.realdocs.client.screen.ComputerScreen cs) {
                cs.onWanted(t);

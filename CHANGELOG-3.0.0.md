@@ -19,9 +19,9 @@
 - **Optional Simple Voice Chat Integration (`compileOnly`, zero hard dependency)**: when Simple Voice Chat is installed, voices passing through an active Shutter Window Intercom are processed in real time by `IntercomAudioDsp` (300–3400 Hz analog telephone bandpass filter + soft saturation + gentle noise floor) and re-emitted at the opposite side of the window!
 
 ### New Republic Infrastructure Blocks & Entities
-- **Parcel Locker (Почтомат — `parcel_locker`)**: 12 numbered steel compartments, interactive 3×4 PIN keypad + one-click genuine **Passport unlock**, Cash-on-Delivery (COD) checkout & vault earnings collection, owner/trusted permissions, and **direct Courier Drone delivery** using address `#LockerCode`!
-- **Press Newsstand (`newsstand`)**: slanted street kiosk rendering the live front page of the stocked published newspaper right on the shelf, configurable item-currency price, revenue vault, and creative/op unlimited circulation mode.
-- **Electronic Queue System (`queue_terminal` + `queue_display`)**: press the kiosk to print numbered queue tickets (`A-01`..`99`), mount glowing red/green LED display boards (`A-14 | 01`), and call the next citizen right from the **Inspector's Desk** (`Next!`) or directly from the display with a brass service bell chime and announcement!
+- **Parcel Locker (Почтомат — `parcel_locker`)**: full **2×2×1** multi-block steel cabinet with 12 visible compartments, interactive 3×4 PIN keypad + one-click genuine **Passport unlock**, Cash-on-Delivery (COD) checkout & vault earnings collection, owner/trusted permissions, and **direct Courier Drone delivery** using address `#LockerCode`!
+- **Press Newsstand (`newsstand`)**: full **2×2×1** multi-block street press kiosk with striped overhead awning, slanted racks rendering large live front pages of the stocked published newspaper, configurable item-currency price, revenue vault, and creative/op unlimited circulation mode.
+- **Electronic Queue System (`queue_terminal` + `queue_display`)**: human-height **1×2×1** floor kiosk printing numbered queue tickets (`A-01`..`99`), plus dynamically **resizable LED Queue Display** (`1×1`, `2×1`, `3×1`, or `2×2` hall board with live 3-row call history!) with full `Shift+Right-Click` Config GUI (size, channel, window, custom header title, 4 LED color themes, reset) and "Next!" call right from the **Inspector's Desk**!
 - **Wall Document Frame (`doc_frame`)**: display diplomas, licenses, decrees, passports, or newspapers on walls with 3 switchable handcrafted frame styles (Walnut & Brass, Steel & Chrome, Mahogany & Gold) × 2 sizes (`Shift+Right-Click`) and crisp live 3D rendering.
 
 ### Unified Economy: Tolls, Fares, Visa Fees & Cash on Delivery (COD)
@@ -62,9 +62,9 @@
 - **Опциональная интеграция с Simple Voice Chat** (без обязательной зависимости!): при активном интеркоме голос проходит через цифровой фильтр `IntercomAudioDsp` (полосовой фильтр 300–3400 Гц, мягкое насыщение, лёгкий шумовой фон радиосвязи) и звучит с противоположной стороны стекла КПП!
 
 ### Новая инфраструктура Республики
-- **Почтомат (`parcel_locker`)**: 12 стальных ячеек, цифровая клавиатура ПИН-кода, моментальная выдача по подлинному **паспорту**, наложенный платёж (COD), касса для отправителей и **прямая доставка Курьер-дроном по адресу `#КодПочтомата`**!
-- **Киоск прессы (`newsstand`)**: наклонная витрина с живой первой полосой загруженной газеты, настраиваемая цена в любом предмете-валюте, касса и безлимитный тираж для админов/креатива.
-- **Электронная очередь (`queue_terminal` + `queue_display`)**: терминал выдаёт талоны (`A-01`..`99`), LED-табло светится и мигает при вызове (`A-14 | 01`), кнопка **«Следующий! (Очередь)»** встроена прямо в **Стол инспектора** и в само табло.
+- **Почтомат (`parcel_locker`)**: полноценный многоблочный **2×2×1** шкаф с 12 видимыми стальными ячейками, цифровой клавиатурой ПИН-кода, моментальной выдачей по подлинному **паспорту**, наложенным платежом (COD), кассой и **прямой доставкой Курьер-дроном по адресу `#КодПочтомата`**!
+- **Киоск прессы (`newsstand`)**: полноценный уличный многоблочный **2×2×1** ларёк с полосатым козырьком, широкой витриной и крупным живым 3D-рендером первой полосы газеты, настраиваемой ценой в любом предмете-валюте, кассой и безлимитным тиражом для админов.
+- **Электронная очередь (`queue_terminal` + `queue_display`)**: напольный терминал в рост человека (**1×2×1**) выдаёт талоны (`A-01`..`99`), а **настраиваемое LED-табло** поддерживает 4 размера (**`1×1`**, **`2×1`**, **`3×1`**, **`2×2`** с историей 3 последних вызовов!), меню настроек (`Shift+ПКМ`: размер, канал, окно, свой заголовок, 4 цвета LED, сброс) и кнопку **«Следующий! (Очередь)»** в **Столе инспектора**.
 - **Настенная рамка (`doc_frame`)**: 3 стиля багета (Орех и латунь, Сталь и хром, Красное дерево и золото) × 2 размера (`Shift+ПКМ`) для дипломов, лицензий, указов, паспортов и газет.
 
 ### Единая экономика: Пошлины, билеты, визовые сборы и наложенный платёж (COD)

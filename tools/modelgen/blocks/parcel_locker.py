@@ -1,10 +1,11 @@
-"""Self-Service Postal Parcel Locker (Postamat) with 9 visible steel compartments & COD/PIN/Passport terminal.
-Hitbox (px): 0.5..15.5, 0.0..16.0, 1.0..15.0. Front = north (-Z).
-Note: Viewer looking at NORTH (-Z) sees +X on their LEFT and -X on their RIGHT!"""
+"""Self-Service Postal Parcel Locker (Postamat) — true 2x2x1 multi-block cabinet!
+Spans X: -15.4..15.4 (2 blocks wide, extending right along facing.getCounterClockWise()),
+Y: 0.0..31.6 (2 blocks tall), Z: 1.0..15.0 (1 block deep). Front = north (-Z)."""
 from ssgen.pix import Canvas, C, shade, mix
 from ssgen.geo import Mesh, M, F
 
 ATLAS = 'parcel_locker'
+BOUNDS = ((-16, 0, 0), (16, 32, 16))
 R = {
     'navy':       (0, 0, 64, 64),
     'dark':       (64, 0, 48, 48),
@@ -172,37 +173,38 @@ def build():
     m = Mesh('parcel_locker', ATLAS, R)
     navy, dark, steel, yellow = M('navy'), M('dark'), M('steel'), M('yellow')
 
-    # Recessed heavy steel toe-kick plinth
-    m.box(0.8, 0.0, 1.5, 15.2, 0.85, 14.8, dark, skip='du')
+    # Heavy recessed steel toe-kick plinth across full 2-block width
+    m.box(-14.8, 0.0, 1.8, 14.8, 1.5, 14.6, dark, skip='du')
 
-    # Main postal cabinet shell (recessed front z=1.65 so locker doors & terminal protrude cleanly to z=1.1!)
-    m.box(0.5, 0.85, 1.65, 15.5, 14.7, 15.0, navy,
+    # Main 2x2 postal cabinet shell (recessed front z=2.1 so 12 doors & terminal stand proud!)
+    m.box(-15.4, 1.5, 2.1, 15.4, 28.0, 15.0, navy,
           n=dark, s=F('back'), e=F('side', fu=True), w=F('side'))
 
-    # Top illuminated marquee hood + overhanging rain brow (y=14.7..16.0, z=0.8..15.0)
-    m.box(0.5, 14.7, 0.9, 15.5, 16.0, 15.0, navy,
+    # Grand illuminated overhead marquee canopy (y=28.0..31.6, z=0.8..15.0)
+    m.box(-15.4, 28.0, 0.8, 15.4, 31.6, 15.0, navy,
           n=F('header'), s=F('back'), e=F('navy'), w=F('navy'), u=F('top'))
 
-    # ---- LEFT/CENTER LOCKER BANK (viewer's left = +X: x=5.5..15.25, 3 columns x 3 rows)
-    cols = [(12.15, 15.15), (8.90, 11.90), (5.65, 8.65)]
+    # ---- LEFT/CENTER 12-COMPARTMENT LOCKER BANK (viewer's left = +X: x=-5.6..+14.8, 4 cols x 3 rows)
+    cols = [(9.9, 14.7), (4.8, 9.6), (-0.3, 4.5), (-5.4, -0.6)]
     rows = [
-        (11.65, 14.45, ['door_sm', 'door_sm2', 'door_sm']),   # top small letter cells
-        (7.25, 11.40,  ['door_md', 'door_md2', 'door_md']),   # middle standard parcel cells
-        (1.10, 7.00,   ['door_lg', 'door_lg2', 'door_lg']),   # bottom large parcel cells
+        (21.4, 27.4, ['door_sm', 'door_sm2', 'door_sm', 'door_sm2']),   # top row: 4 small cells
+        (12.8, 21.0, ['door_md', 'door_md2', 'door_md2', 'door_md']),   # middle row: 4 medium cells
+        (2.0,  12.4, ['door_lg', 'door_lg2', 'door_lg', 'door_lg2']),   # bottom row: 4 large parcel cells
     ]
     for y0, y1, regs in rows:
         for (x0, x1), reg in zip(cols, regs):
-            m.box(x0, y0, 1.15, x1, y1, 1.65, navy, skip='s', n=F(reg))
+            m.box(x0, y0, 1.35, x1, y1, 2.1, navy, skip='s', n=F(reg))
 
-    # ---- RIGHT SELF-SERVICE TERMINAL COLUMN (viewer's right = -X: x=0.75..5.35)
-    m.box(0.75, 1.10, 1.25, 5.35, 14.45, 1.65, dark, skip='s', n=F('kiosk'))
-    # Protruding backlit screen bezel
-    m.box(1.15, 10.25, 1.05, 4.95, 13.85, 1.28, dark, skip='s', n=F('screen'))
-    # Angled/protruding steel PIN keypad
-    m.box(1.30, 6.45, 0.95, 4.80, 9.75, 1.28, steel, skip='s', n=F('keypad'))
-    # Protruding COD coin/bill acceptor module
-    m.box(1.30, 2.35, 1.02, 4.80, 4.55, 1.28, dark, skip='s', n=F('pay_slot'))
+    # Vertical postal yellow accent divider bar separating locker bank from terminal column
+    m.box(-6.1, 2.0, 1.55, -5.5, 27.4, 2.1, yellow, skip='s')
 
-    # Vertical yellow accent trim separating lockers from terminal
-    m.box(5.36, 1.10, 1.35, 5.62, 14.45, 1.65, yellow, skip='s')
+    # ---- RIGHT SELF-SERVICE KIOSK TERMINAL COLUMN (viewer's right = -X: x=-14.8..-6.2, y=2.0..27.4)
+    m.box(-14.8, 2.0, 1.50, -6.2, 27.4, 2.1, dark, skip='s', n=F('kiosk'))
+    # Protruding backlit touchscreen display bezel (eye height y=19.2..26.0)
+    m.box(-14.0, 19.2, 1.05, -7.0, 26.0, 1.55, dark, skip='s', n=F('screen'))
+    # Protruding brushed-steel 3x4 PIN keypad (y=12.4..18.2)
+    m.box(-13.6, 12.4, 0.95, -7.4, 18.2, 1.55, steel, skip='s', n=F('keypad'))
+    # Protruding COD coin & bill payment acceptor (y=4.8..8.8)
+    m.box(-13.6, 4.8, 1.05, -7.4, 8.8, 1.55, dark, skip='s', n=F('pay_slot'))
+
     return {'parcel_locker': m}

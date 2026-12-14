@@ -8,6 +8,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -29,9 +30,19 @@ public class NewsstandBlock extends OfficeBlock implements EntityBlock {
    }
 
    @Override
+   public BlockState getStateForPlacement(BlockPlaceContext ctx) {
+      BlockState st = super.getStateForPlacement(ctx);
+      if (st == null) return null;
+      return MultiPartBlock.canPlaceSpan(ctx.getLevel(), ctx.getClickedPos(), st.getValue(FACING), 2, 2) ? st : null;
+   }
+
+   @Override
    public void setPlacedBy(Level level, BlockPos pos, BlockState state, LivingEntity placer, ItemStack stack) {
-      if (!level.isClientSide && placer instanceof ServerPlayer sp && level.getBlockEntity(pos) instanceof NewsstandBE be) {
-         be.claim(sp);
+      if (!level.isClientSide) {
+         MultiPartBlock.placeSpan(level, pos, state.getValue(FACING), 2, 2, MultiPartBlock.KIND_CABINET);
+         if (placer instanceof ServerPlayer sp && level.getBlockEntity(pos) instanceof NewsstandBE be) {
+            be.claim(sp);
+         }
       }
    }
 
@@ -45,15 +56,20 @@ public class NewsstandBlock extends OfficeBlock implements EntityBlock {
 
    @Override
    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moving) {
-      if (!state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof NewsstandBE be) {
-         if (!be.edition.isEmpty() && !be.unlimited && be.stock > 0) {
-            int left = be.stock;
-            while (left > 0) {
-               int k = Math.min(left, be.edition.getMaxStackSize());
-               Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, be.edition.copyWithCount(k));
-               left -= k;
+      if (!state.is(newState.getBlock())) {
+         if (!level.isClientSide) {
+            MultiPartBlock.clearSpan(level, pos, state.getValue(FACING), 2, 2);
+         }
+         if (level.getBlockEntity(pos) instanceof NewsstandBE be) {
+            if (!be.edition.isEmpty() && !be.unlimited && be.stock > 0) {
+               int left = be.stock;
+               while (left > 0) {
+                  int k = Math.min(left, be.edition.getMaxStackSize());
+                  Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, be.edition.copyWithCount(k));
+                  left -= k;
+               }
+               be.stock = 0;
             }
-            be.stock = 0;
          }
       }
       super.onRemove(state, level, pos, newState, moving);

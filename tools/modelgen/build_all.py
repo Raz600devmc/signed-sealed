@@ -46,9 +46,10 @@ def main(argv):
         for mname, mesh in meshes.items():
             text = mesh.to_obj()
             mn, mx, nf = mesh.stats()
-            ok = (mn >= -1e-6).all() and (mx <= 16 + 1e-6).all()
+            bmin, bmax = getattr(mod, 'BOUNDS', ((0, 0, 0), (16, 16, 16)))
+            ok = all(mn[k] >= bmin[k] - 1e-6 and mx[k] <= bmax[k] + 1e-6 for k in range(3))
             report.append('%-24s %6.1f KB %5d faces  min=(%5.2f %5.2f %5.2f) max=(%5.2f %5.2f %5.2f) %s' % (
-                mname, len(text.encode()) / 1024, nf, *mn, *mx, 'OK' if ok else 'OUT OF BLOCK!'))
+                mname, len(text.encode()) / 1024, nf, *mn, *mx, 'OK' if ok else 'OUT OF BOUNDS!'))
             if write:
                 out.write_text('models/block/%s.obj' % mname, text)
                 out.write_model_json(mname, mod.ATLAS, rt)

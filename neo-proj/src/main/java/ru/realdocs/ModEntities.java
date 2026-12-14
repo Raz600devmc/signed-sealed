@@ -46,7 +46,10 @@ public final class ModEntities {
       "newsstand", () -> BlockEntityType.Builder.of(ru.realdocs.blockentity.NewsstandBE::new, new Block[]{ModBlocks.NEWSSTAND.get()}).build(null)
    );
    public static final Supplier<BlockEntityType<ru.realdocs.blockentity.QueueDisplayBE>> QUEUE_DISPLAY = BLOCK_ENTITIES.register(
-      "queue_display", () -> BlockEntityType.Builder.of(ru.realdocs.blockentity.QueueDisplayBE::new, new Block[]{ModBlocks.QUEUE_DISPLAY.get()}).build(null)
+      "queue_display", () -> BlockEntityType.Builder.of(ru.realdocs.blockentity.QueueDisplayBE::new, new Block[]{ModBlocks.QUEUE_DISPLAY.get(), ModBlocks.QUEUE_TERMINAL.get()}).build(null)
+   );
+   public static final Supplier<BlockEntityType<ru.realdocs.blockentity.MultiPartBE>> MULTI_PART = BLOCK_ENTITIES.register(
+      "multi_part", () -> BlockEntityType.Builder.of(ru.realdocs.blockentity.MultiPartBE::new, new Block[]{ModBlocks.MULTI_PART.get()}).build(null)
    );
    public static final Supplier<EntityType<ru.realdocs.entity.CourierDroneEntity>> COURIER_DRONE = ENTITIES.register(
       "courier_drone",

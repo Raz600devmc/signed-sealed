@@ -85,6 +85,11 @@ public final class BureauService {
          case "news_clear":
             NewsstandService.handle(sp, action, t);
             break;
+         case "queue_save":
+         case "queue_call":
+         case "queue_reset":
+            QueueService.handle(sp, action, t);
+            break;
          case "wanted_list":
          case "wanted_add":
          case "wanted_remove":

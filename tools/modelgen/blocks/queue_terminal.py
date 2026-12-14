@@ -1,9 +1,10 @@
-"""Electronic Queue Ticket Dispenser Terminal (Queue Terminal).
-Hitbox (px): 3.0..13.0, 0.0..16.0, 3.0..13.0. Front = north (-Z)."""
+"""Electronic Queue Ticket Dispenser Terminal (Queue Terminal) — true 1x2x1 human-height floor kiosk!
+Spans X: 2.2..13.8, Y: 0.0..29.6 (nearly 2 blocks tall), Z: 2.4..13.6. Front = north (-Z)."""
 from ssgen.pix import Canvas, C, shade
 from ssgen.geo import Mesh, M, F
 
 ATLAS = 'queue_terminal'
+BOUNDS = ((0, 0, 0), (16, 32, 16))
 R = {
     'body':    (0, 0, 64, 64),
     'dark':    (64, 0, 48, 48),
@@ -93,18 +94,18 @@ def build():
     m = Mesh('queue_terminal', ATLAS, R)
     body, dark, accent, steel = M('body'), M('dark'), M('accent'), M('steel')
 
-    # Heavy bolted pedestal footplate
-    m.box(3.0, 0.0, 3.0, 13.0, 0.9, 13.0, dark, skip='d', u=F('plinth'))
-    # Slim upright kiosk tower
-    m.box(4.2, 0.9, 5.2, 11.8, 11.4, 11.2, body,
+    # Heavy bolted steel pedestal footplate (y=0..1.5)
+    m.box(2.2, 0.0, 2.4, 13.8, 1.5, 13.6, dark, skip='d', u=F('plinth'))
+    # Tall slim upright kiosk tower (y=1.5..20.5)
+    m.box(3.8, 1.5, 5.0, 12.2, 20.5, 11.4, body,
           n=F('face'), s=F('back'), e=F('side', fu=True), w=F('side'))
-    # Slanted ergonomic upper screen head (stays strictly <= 16.0)
-    with m.rot('x', -18, (8.0, 12.8, 8.2)):
-        m.box(3.8, 10.9, 4.6, 12.2, 14.9, 11.2, accent, s=F('back'))
-        m.box(4.5, 11.8, 4.35, 11.5, 14.4, 4.65, dark, skip='s', n=F('screen'))
-        m.box(5.0, 11.05, 4.25, 11.0, 11.7, 4.65, M('btn'), skip='s', n=F('btn'))
-    # Protruding thermal ticket printer mouth + peeking paper ticket
-    m.box(5.6, 5.1, 4.6, 10.4, 6.2, 5.25, dark, skip='s')
-    with m.rot('x', 24, (8.0, 5.4, 4.6)):
-        m.box(6.4, 4.6, 3.7, 9.6, 5.5, 4.65, M('ticket'), u=F('ticket'), n=F('ticket'))
+    # Ergonomic angled upper touchscreen head at chest/eye height (y=20.0..29.2)
+    with m.rot('x', -20, (8.0, 23.5, 8.2)):
+        m.box(3.2, 19.6, 4.4, 12.8, 28.4, 11.4, accent, s=F('back'))
+        m.box(4.0, 22.0, 4.05, 12.0, 27.4, 4.45, dark, skip='s', n=F('screen'))
+        m.box(4.6, 20.1, 3.95, 11.4, 21.7, 4.45, M('btn'), skip='s', n=F('btn'))
+    # Protruding thermal ticket printer mouth + peeking paper ticket stub at waist height (y=10.5..12.2)
+    m.box(5.2, 10.6, 4.2, 10.8, 12.1, 5.05, dark, skip='s')
+    with m.rot('x', 24, (8.0, 11.1, 4.2)):
+        m.box(6.2, 9.9, 3.1, 9.8, 11.2, 4.3, M('ticket'), u=F('ticket'), n=F('ticket'))
     return {'queue_terminal': m}

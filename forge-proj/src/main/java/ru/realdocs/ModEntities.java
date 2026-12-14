@@ -48,6 +48,9 @@ public final class ModEntities {
    public static final RegistryObject<BlockEntityType<ru.realdocs.blockentity.QueueDisplayBE>> QUEUE_DISPLAY = BLOCK_ENTITIES.register(
       "queue_display", () -> BlockEntityType.Builder.of(ru.realdocs.blockentity.QueueDisplayBE::new, new Block[]{ModBlocks.QUEUE_DISPLAY.get(), ModBlocks.QUEUE_TERMINAL.get()}).build(null)
    );
+   public static final RegistryObject<BlockEntityType<ru.realdocs.blockentity.MultiPartBE>> MULTI_PART = BLOCK_ENTITIES.register(
+      "multi_part", () -> BlockEntityType.Builder.of(ru.realdocs.blockentity.MultiPartBE::new, new Block[]{ModBlocks.MULTI_PART.get()}).build(null)
+   );
    public static final RegistryObject<EntityType<ru.realdocs.entity.DocFrameEntity>> DOC_FRAME = ENTITIES.register(
       "doc_frame",
       () -> EntityType.Builder.<ru.realdocs.entity.DocFrameEntity>of(ru.realdocs.entity.DocFrameEntity::new, MobCategory.MISC)

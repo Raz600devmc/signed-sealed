@@ -1,10 +1,11 @@
-"""Retro Street Press Stand / Newspaper Kiosk (Newsstand).
-Hitbox (px): 1.0..15.0, 0.0..16.0, 2.0..14.0. Front = north (-Z).
-Note: NewsstandRenderer draws the live front page of the stocked newspaper onto the slanted display shelf!"""
+"""Retro Street Press Stand / Newspaper Kiosk (Newsstand) — true 2x2x1 multi-block kiosk!
+Spans X: -15.2..15.2 (2 blocks wide), Y: 0.0..31.6 (2 blocks tall), Z: 0.6..14.8 (1 block deep).
+Front = north (-Z). NewsstandRenderer draws a large crisp live front page onto the slanted rack!"""
 from ssgen.pix import Canvas, C, shade
 from ssgen.geo import Mesh, M, F
 
 ATLAS = 'newsstand'
+BOUNDS = ((-16, 0, 0), (16, 32, 16))
 R = {
     'green':      (0, 0, 64, 64),
     'dark':       (64, 0, 48, 48),
@@ -110,27 +111,41 @@ def build():
     m = Mesh('newsstand', ATLAS, R)
     green, dark, steel, brass = M('green'), M('dark'), M('steel'), M('brass')
 
-    # Recessed dark steel plinth base
-    m.box(1.5, 0.0, 2.5, 14.5, 0.9, 13.5, dark, skip='du')
-    # Lower storage & coin vault cabinet (y=0.9..6.5)
-    m.box(1.2, 0.9, 2.5, 14.8, 6.5, 13.5, green,
+    # Heavy recessed steel plinth base across full 2-block width (y=0..1.6)
+    m.box(-14.6, 0.0, 2.6, 14.6, 1.6, 14.4, dark, skip='du')
+
+    # Lower forest-green kiosk cabinet with storage & right-hand coin vault (y=1.6..11.8)
+    m.box(-15.0, 1.6, 2.6, 15.0, 11.8, 14.6, green,
           n=F('base_front'), s=F('back'), e=F('side', fu=True), w=F('side'))
-    # Back upright board & side cheeks enclosing display shelf (y=6.5..14.0)
-    m.box(1.2, 6.5, 11.4, 14.8, 14.0, 13.5, green, n=F('shelf'), s=F('back'), e=F('side', fu=True), w=F('side'))
-    m.box(1.2, 6.5, 3.2, 2.2, 13.8, 11.4, green, skip='s')
-    m.box(13.8, 6.5, 3.2, 14.8, 13.8, 11.4, green, skip='s')
+    # Counter ledge with brass front molding (y=11.4..12.2)
+    m.box(-15.2, 11.4, 2.0, 15.2, 12.2, 14.8, brass)
 
-    # Slanted display rack tray (tilted cleanly so newspapers face visitors!)
-    with m.rot('x', -24, (8.0, 7.0, 7.5)):
-        m.box(2.2, 6.6, 4.4, 13.8, 7.2, 11.6, dark)
-        # Paper stack visual on tray
-        m.box(3.4, 7.2, 5.2, 12.6, 8.2, 11.0, M('stack_edge'))
-        # Brushed brass front retaining rail bar holding newspapers in place
-        m.box(2.3, 7.2, 4.4, 13.7, 8.3, 4.85, brass)
+    # Full-height showcase backboard & side cheek walls (y=12.2..26.6)
+    m.box(-15.0, 12.2, 12.2, 15.0, 26.6, 14.6, green, n=F('shelf'), s=F('back'), e=F('side', fu=True), w=F('side'))
+    m.box(-15.0, 12.2, 3.2, -13.4, 26.6, 12.2, green, skip='s', w=F('side'))
+    m.box(13.4, 12.2, 3.2, 15.0, 26.6, 12.2, green, skip='s', e=F('side', fu=True))
+    # Brass showcase side trim pillars
+    m.box(-15.1, 12.2, 2.9, -13.6, 26.6, 3.4, brass)
+    m.box(13.6, 12.2, 2.9, 15.1, 26.6, 3.4, brass)
 
-    # Upper marquee header box (y=13.5..15.4)
-    m.box(1.0, 13.5, 2.4, 15.0, 15.4, 13.6, green, n=F('marquee'), s=F('back'))
-    # Striped sloped press awning hood protruding over the front (stays strictly <= 16.0)
-    with m.rot('x', 16, (8.0, 14.9, 3.0)):
-        m.box(0.8, 14.4, 0.9, 15.2, 15.2, 5.6, M('canopy'), u=F('canopy'), n=F('canopy'))
+    # Wide slanted newspaper display rack (tilted cleanly so big live newspapers face buyers!)
+    with m.rot('x', -24, (0.0, 12.8, 7.6)):
+        m.box(-13.4, 12.2, 4.0, 13.4, 13.0, 12.8, dark)
+        # Left & Center wide newspaper stacks (live front page renders right on top of left/center stack!)
+        m.box(-3.6, 13.0, 4.8, 12.4, 14.4, 12.0, M('stack_edge'))
+        # Right secondary magazine/edition stack
+        m.box(-12.4, 13.0, 4.8, -4.8, 14.2, 11.6, M('stack_edge'))
+        # Brushed brass front retaining rail bar holding newspapers
+        m.box(-13.2, 13.0, 3.9, 13.2, 14.5, 4.5, brass)
+
+    # Upper secondary leaflet shelf on upper backboard (y=21.8..22.6)
+    m.box(-13.4, 21.8, 9.2, 13.4, 22.5, 12.2, dark)
+    m.box(-13.2, 22.5, 9.2, 13.2, 23.3, 9.6, brass)
+
+    # Grand overhead marquee signboard: "NEWS · DAILY PRESS" (y=26.6..30.6)
+    m.box(-15.2, 26.6, 2.2, 15.2, 30.6, 14.8, green, n=F('marquee'), s=F('back'))
+
+    # Striped red & cream sloped awning canopy hood protruding over the front (y=28.2..31.5, z=0.4..7.2)
+    with m.rot('x', 18, (0.0, 29.8, 3.2)):
+        m.box(-15.4, 28.8, 0.5, 15.4, 30.0, 6.8, M('canopy'), u=F('canopy'), n=F('canopy'))
     return {'newsstand': m}

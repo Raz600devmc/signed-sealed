@@ -24,6 +24,11 @@ public class NewsstandBE extends OfficeBE {
    }
 
    @Override
+   public net.minecraft.world.phys.AABB getRenderBoundingBox() {
+      return new net.minecraft.world.phys.AABB(this.worldPosition).inflate(2.5);
+   }
+
+   @Override
    protected void writeClient(CompoundTag t) {
       if (!this.edition.isEmpty() && (this.unlimited || this.stock > 0)) {
          t.put("Ed", this.edition.save(new CompoundTag()));

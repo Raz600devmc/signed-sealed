@@ -7,6 +7,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -28,10 +29,28 @@ public class QueueTerminalBlock extends OfficeBlock implements EntityBlock {
    }
 
    @Override
+   public BlockState getStateForPlacement(BlockPlaceContext ctx) {
+      BlockState st = super.getStateForPlacement(ctx);
+      if (st == null) return null;
+      return MultiPartBlock.canPlaceSpan(ctx.getLevel(), ctx.getClickedPos(), st.getValue(FACING), 1, 2) ? st : null;
+   }
+
+   @Override
    public void setPlacedBy(Level level, BlockPos pos, BlockState state, LivingEntity placer, ItemStack stack) {
-      if (!level.isClientSide && placer instanceof ServerPlayer sp && level.getBlockEntity(pos) instanceof QueueDisplayBE be) {
-         be.claim(sp);
+      if (!level.isClientSide) {
+         MultiPartBlock.placeSpan(level, pos, state.getValue(FACING), 1, 2, MultiPartBlock.KIND_KIOSK);
+         if (placer instanceof ServerPlayer sp && level.getBlockEntity(pos) instanceof QueueDisplayBE be) {
+            be.claim(sp);
+         }
       }
+   }
+
+   @Override
+   public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moving) {
+      if (!state.is(newState.getBlock()) && !level.isClientSide) {
+         MultiPartBlock.clearSpan(level, pos, state.getValue(FACING), 1, 2);
+      }
+      super.onRemove(state, level, pos, newState, moving);
    }
 
    @Override

@@ -53,6 +53,18 @@ public final class ModBlocks {
             .noOcclusion()
       )
    );
+   public static final RegistryObject<Block> MULTI_PART = BLOCKS.register(
+      "multi_part",
+      () -> new ru.realdocs.block.MultiPartBlock(
+         net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
+            .mapColor(MapColor.METAL)
+            .strength(2.0F, 6.0F)
+            .sound(SoundType.METAL)
+            .noLootTable()
+            .noOcclusion()
+            .isViewBlocking((s, l, p) -> false)
+      )
+   );
    public static final RegistryObject<Item> TICKET_GATE_ITEM = ModItems.ITEMS.register("ticket_gate", () -> new BlockItem((Block)TICKET_GATE.get(), new Properties()));
    public static final RegistryObject<Item> ARCHIVE_SHELF_ITEM = ModItems.ITEMS.register("archive_shelf", () -> new BlockItem((Block)ARCHIVE_SHELF.get(), new Properties()));
    public static final RegistryObject<Item> FILING_CABINET_ITEM = ModItems.ITEMS.register("filing_cabinet", () -> new BlockItem((Block)FILING_CABINET.get(), new Properties()));
