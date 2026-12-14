@@ -89,10 +89,28 @@ public class ShutterWindowBlock extends OfficeBlock implements EntityBlock {
       }
    }
 
+   /** Returns true if the player clicked the right-hand intercom pillar (speaker grille & call button). */
+   public static boolean isIntercomHit(BlockState state, BlockPos pos, BlockHitResult hit) {
+      if (hit == null) return false;
+      double lx = hit.getLocation().x - pos.getX();
+      double ly = hit.getLocation().y - pos.getY();
+      double lz = hit.getLocation().z - pos.getZ();
+      if (ly < 0.14 || ly > 0.84) return false;
+      Direction f = state.getValue(FACING);
+      double mx = switch (f) {
+         case NORTH -> lx;
+         case SOUTH -> 1.0 - lx;
+         case EAST -> lz;
+         case WEST -> 1.0 - lz;
+         default -> lx;
+      };
+      return mx <= 0.17;
+   }
+
    @Override
    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
       if (!level.isClientSide && player instanceof ServerPlayer sp) {
-         CheckpointService.useShutter(sp, pos);
+         CheckpointService.useShutter(sp, pos, hit);
       }
       return InteractionResult.sidedSuccess(level.isClientSide);
    }

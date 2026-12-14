@@ -150,8 +150,8 @@ public class BarrierGateBlock extends OfficeBlock implements EntityBlock {
          if (changedOpen) {
             level.playSound(
                null, pos,
-               open ? SoundEvents.PISTON_EXTEND : SoundEvents.PISTON_CONTRACT,
-               SoundSource.BLOCKS, 0.7F, open ? 1.25F : 0.9F
+               (net.minecraft.sounds.SoundEvent)ru.realdocs.ModSounds.BARRIER.get(),
+               SoundSource.BLOCKS, 0.85F, open ? 1.06F : 0.90F
             );
          }
       }

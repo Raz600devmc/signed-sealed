@@ -96,6 +96,9 @@ public final class ParcelService {
       sb.append(p.getString("To")).append(';').append(p.getString("From")).append(';')
          .append(p.getString("Note")).append(';').append(p.getString("Sealer")).append(';')
          .append(p.getString("SealDate")).append(';').append(p.getInt("Wax")).append(';');
+      if (p.getInt("CodCnt") > 0) {
+         sb.append("COD:").append(p.getString("CodItem")).append('x').append(p.getInt("CodCnt")).append(';');
+      }
       for (ItemStack s : items) {
          sb.append(BuiltInRegistries.ITEM.getKey(s.getItem())).append('x').append(s.getCount()).append(';');
       }
@@ -127,6 +130,12 @@ public final class ParcelService {
       out.putString("SealDate", p.getString("SealDate"));
       out.putString("BrokenBy", p.getString("BrokenBy"));
       out.putString("BrokenDate", p.getString("BrokenDate"));
+      String codItem = p.contains("CodItem") ? p.getString("CodItem") : FeeUtil.DEFAULT_ITEM;
+      int codCnt = Math.max(0, p.getInt("CodCnt"));
+      out.putString("CodItem", codItem);
+      out.putInt("CodCnt", codCnt);
+      out.putString("CodText", codCnt > 0 ? FeeUtil.format(codItem, codCnt) : "");
+      out.putBoolean("IsSender", sp.getUUID().toString().equals(p.getString("CodSenderUuid")));
       out.putInt("Weight", totalWeight(packed));
       out.putInt("MaxWeight", MAX_WEIGHT);
       out.putInt("MaxSlots", MAX_SLOTS);
@@ -199,12 +208,17 @@ public final class ParcelService {
             String to = DocService.clean(t.getString("To"), 32, false);
             String note = DocService.clean(t.getString("Note"), 120, false);
             int wax = Math.max(0, Math.min(MailModel.WAX_RGB.length - 1, t.getInt("Wax")));
+            String codItem = FeeUtil.cleanItem(t.getString("CodItem"));
+            int codCnt = Math.max(0, Math.min(256, t.getInt("CodCnt")));
             Tags.update(parcel, root -> {
                CompoundTag p = root.contains(ParcelItem.TAG, 10) ? root.getCompound(ParcelItem.TAG) : new CompoundTag();
                p.putString("To", to);
                p.putString("From", sp.getGameProfile().getName());
                p.putString("Note", note);
                p.putInt("Wax", wax);
+               p.putString("CodItem", codItem.isEmpty() ? FeeUtil.DEFAULT_ITEM : codItem);
+               p.putInt("CodCnt", codCnt);
+               p.putString("CodSenderUuid", sp.getUUID().toString());
                root.put(ParcelItem.TAG, p);
             });
             sendState(sp, hand, parcel);
@@ -284,6 +298,8 @@ public final class ParcelService {
                PaperService.take(sp, ModItems.SEALING_WAX.get(), 1);
             }
             String today = LocalDate.now().format(DATE);
+            String codItem = FeeUtil.cleanItem(t.getString("CodItem"));
+            int codCnt = Math.max(0, Math.min(256, t.getInt("CodCnt")));
             DocStore store = DocStore.get(sp.server);
             Tags.update(parcel, root -> {
                CompoundTag p = root.contains(ParcelItem.TAG, 10) ? root.getCompound(ParcelItem.TAG) : new CompoundTag();
@@ -294,6 +310,9 @@ public final class ParcelService {
                p.putInt("Wax", wax);
                p.putString("Sealer", sp.getGameProfile().getName());
                p.putString("SealDate", today);
+               p.putString("CodItem", codItem.isEmpty() ? FeeUtil.DEFAULT_ITEM : codItem);
+               p.putInt("CodCnt", codCnt);
+               p.putString("CodSenderUuid", sp.getUUID().toString());
                p.putInt("Weight", totalWeight(items));
                p.putString("Hash", computeHash(store, p, items));
                root.put(ParcelItem.TAG, p);
@@ -307,6 +326,24 @@ public final class ParcelService {
             if (state != ParcelItem.SEALED) {
                DocService.err(sp, L.k("Посылка не запечатана."));
                return;
+            }
+            if (cur != null) {
+               String codItem = cur.getString("CodItem");
+               int codCnt = cur.getInt("CodCnt");
+               String senderUuid = cur.getString("CodSenderUuid");
+               if (FeeUtil.active(codItem, codCnt) && !sp.getUUID().toString().equals(senderUuid)) {
+                  if (!FeeUtil.charge(sp, codItem, codCnt)) {
+                     sp.level().playSound(null, sp.blockPosition(), (SoundEvent)ModSounds.READER_DENY.get(), SoundSource.PLAYERS, 0.85F, 1.0F);
+                     DocService.err(sp, L.k("Требуется наложенный платёж: ") + FeeUtil.format(codItem, codCnt));
+                     return;
+                  }
+                  sp.level().playSound(null, sp.blockPosition(), (SoundEvent)ModSounds.CASH.get(), SoundSource.PLAYERS, 0.9F, 1.0F);
+                  if (!senderUuid.isEmpty()) {
+                     FeeUtil.deliverCurrency(sp.server, senderUuid, codItem, codCnt, sp.getGameProfile().getName());
+                     BureauService.tell(sp.server, senderUuid,
+                        L.k("Наложенный платёж оплачен игроком ") + sp.getGameProfile().getName() + ": " + FeeUtil.format(codItem, codCnt));
+                  }
+               }
             }
             List<ItemStack> items = readItems(parcel, sp);
             String today = LocalDate.now().format(DATE);

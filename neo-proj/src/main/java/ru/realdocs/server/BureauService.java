@@ -69,10 +69,34 @@ public final class BureauService {
          case "desk_stamp_top":
          case "desk_verdict":
          case "desk_save":
+         case "desk_next_queue":
             CheckpointService.handleDesk(sp, action, t);
+            break;
+         case "locker_put":
+         case "locker_take_pin":
+         case "locker_take_pass":
+         case "locker_take_owner":
+         case "locker_collect":
+         case "locker_save":
+            ParcelLockerService.handle(sp, action, t);
+            break;
+         case "news_save":
+         case "news_collect":
+         case "news_clear":
+            NewsstandService.handle(sp, action, t);
+            break;
+         case "wanted_list":
+         case "wanted_add":
+         case "wanted_remove":
+         case "dossier_lookup":
+         case "dossier_note":
+         case "wire_list":
+         case "wire_post":
+            WantedService.handle(sp, action, t);
             break;
          case "guard_save":
          case "guard_remove":
+         case "guard_collect":
             GuardService.handle(sp, action, t);
             break;
          case "parcel_save":
@@ -87,6 +111,12 @@ public final class BureauService {
             break;
          case "barrier_toggle":
             BarrierService.toggleManual(sp, t);
+            break;
+         case "barrier_collect":
+            BarrierService.collectVault(sp, t);
+            break;
+         case "gate_collect":
+            GateService.collectVault(sp, t);
             break;
          case "drone_load":
          case "drone_unload":

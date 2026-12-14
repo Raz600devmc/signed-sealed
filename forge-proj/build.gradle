@@ -3,7 +3,7 @@ plugins {
     id 'net.minecraftforge.gradle' version '[6.0.24,6.2)'
 }
 
-version = '2.6.1'
+version = '3.0.0'
 group = 'ru.realdocs'
 base { archivesName = 'signed-and-sealed-forge-1.20.1' }
 
@@ -23,10 +23,13 @@ minecraft {
     }
 }
 
-repositories { }
+repositories {
+    maven { url = 'https://maven.maxhenkel.de/repository/public' }
+}
 
 dependencies {
     minecraft 'net.minecraftforge:forge:1.20.1-47.4.28'
+    compileOnly 'de.maxhenkel.voicechat:voicechat-api:2.5.27'
 }
 
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }

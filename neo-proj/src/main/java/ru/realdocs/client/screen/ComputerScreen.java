@@ -41,6 +41,10 @@ public final class ComputerScreen extends UiScreen {
       SEND("Отправить документ"),
       VIEWER("Просмотр"),
       STAMPS("Почтовые марки"),
+      WANTED("База розыска"),
+      DOSSIER("Досье граждан"),
+      WIRE("Телетайп КПП"),
+      MINESWEEPER("Сапёр 98"),
       ABOUT("О системе");
 
       final String title;
@@ -50,7 +54,10 @@ public final class ComputerScreen extends UiScreen {
       }
    }
 
-   private static final App[] DESKTOP = new App[]{App.ARCHIVE, App.REGISTRY, App.INBOX, App.SEND, App.STAMPS, App.ABOUT};
+   private static final App[] DESKTOP = new App[]{
+      App.ARCHIVE, App.REGISTRY, App.INBOX, App.SEND, App.STAMPS,
+      App.WANTED, App.DOSSIER, App.WIRE, App.MINESWEEPER, App.ABOUT
+   };
    private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofPattern("HH:mm");
    private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("dd.MM.yyyy");
    private static final int BLACK = -16777216;
@@ -100,6 +107,21 @@ public final class ComputerScreen extends UiScreen {
    private final PageView view = new PageView();
    private int viewKey;
    private final ru.realdocs.client.ui.ClippyHelper clippy = new ru.realdocs.client.ui.ClippyHelper();
+   private final ru.realdocs.client.ui.MinesweeperApp minesweeper = new ru.realdocs.client.ui.MinesweeperApp();
+   private CompoundTag wantedData = new CompoundTag();
+   private int wantedSel = -1;
+   private int wantedScroll;
+   private String wantedName = "";
+   private String wantedReason = "";
+   private String wantedFineItem = "minecraft:emerald";
+   private int wantedFineCnt = 0;
+   private CompoundTag dossierData = new CompoundTag();
+   private String dossierQuery = "";
+   private String dossierNote = "";
+   private CompoundTag wireData = new CompoundTag();
+   private String wireMsg = "";
+   private boolean wireUrgent = false;
+   private int wireScroll;
 
    public ComputerScreen(ArchivePackets.ComputerData data) {
       super(Component.literal(L.t("Компьютер")));
@@ -131,6 +153,27 @@ public final class ComputerScreen extends UiScreen {
       this.reg = t;
       this.regQuery = t.getString("Reg").isEmpty() ? t.getString("Query") : t.getString("Reg");
       this.openApp(App.REGISTRY);
+   }
+
+   public void onWanted(CompoundTag t) {
+      this.wantedData = t;
+      int n = t.getList("List", 10).size();
+      this.wantedSel = n == 0 ? -1 : Math.min(Math.max(this.wantedSel, 0), n - 1);
+      this.rebuildWidgets();
+   }
+
+   public void onDossier(CompoundTag t) {
+      this.dossierData = t;
+      if (!t.getString("Target").isEmpty()) {
+         this.dossierQuery = t.getString("Target");
+      }
+      this.rebuildWidgets();
+   }
+
+   public void onWire(CompoundTag t) {
+      this.wireData = t;
+      this.wireScroll = 0;
+      this.rebuildWidgets();
    }
 
    /** Shows a document the server sent for viewing inside the viewer window. */
@@ -194,6 +237,10 @@ public final class ComputerScreen extends UiScreen {
       this.clippy.onAppChanged(a.name());
       if (a == App.INBOX) {
          this.requestInbox();
+      } else if (a == App.WANTED) {
+         ClientOffice.req("wanted_list");
+      } else if (a == App.WIRE) {
+         ClientOffice.req("wire_list");
       }
 
       Sounds.play(Sounds.CLICK, 1.5F, 0.35F);
@@ -225,7 +272,15 @@ public final class ComputerScreen extends UiScreen {
    }
 
    private int iconPitch() {
-      return Math.max(44, Math.min(58, (this.sh - 18 - 12) / DESKTOP.length));
+      return Math.max(40, Math.min(54, (this.sh - 18 - 10) / 5));
+   }
+
+   private int iconX(int i) {
+      return this.sx0 + 6 + (i / 5) * 66;
+   }
+
+   private int iconY(int i) {
+      return this.sy0 + 6 + (i % 5) * this.iconPitch();
    }
 
    private UiButton cbtn(String label, int x, int y, int w, int h, Runnable r) {
@@ -264,20 +319,21 @@ public final class ComputerScreen extends UiScreen {
       }
 
       if (this.startOpen) {
-         int my = tbY - 6 - 16 * (DESKTOP.length + 2);
+         int rowH = 14;
+         int my = tbY - 6 - rowH * (DESKTOP.length + 2);
 
          for (App a : DESKTOP) {
-            this.cbtn(L.t(a.title), this.sx0 + 24, my, 130, 15, () -> this.openApp(a));
-            my += 16;
+            this.cbtn(L.t(a.title), this.sx0 + 24, my, 130, rowH - 1, () -> this.openApp(a));
+            my += rowH;
          }
 
-         this.cbtn("⚙ " + L.t("Настройки ретро"), this.sx0 + 24, my + 1, 130, 15, () -> {
+         this.cbtn("⚙ " + L.t("Настройки ретро"), this.sx0 + 24, my + 1, 130, rowH - 1, () -> {
             this.startOpen = false;
             Sounds.play(Sounds.CLICK, 1.5F, 0.35F);
             this.minecraft.setScreen(new ClientConfigScreen(this));
          });
-         my += 16;
-         this.cbtn(L.t("Выключить"), this.sx0 + 24, my + 2, 130, 15, this::onClose);
+         my += rowH;
+         this.cbtn(L.t("Выключить"), this.sx0 + 24, my + 2, 130, rowH - 1, this::onClose);
       }
 
       int left = this.sx0 + 78;
@@ -295,15 +351,18 @@ public final class ComputerScreen extends UiScreen {
             this.active = null;
             this.rebuildWidgets();
          });
-         switch (this.active) {
-            case ARCHIVE -> this.initArchive();
-            case REGISTRY -> this.initRegistry();
-            case INBOX -> this.initInbox();
-            case SEND -> this.initSend();
-            case VIEWER -> this.initViewer();
-            default -> {
-            }
-         }
+          switch (this.active) {
+             case ARCHIVE -> this.initArchive();
+             case REGISTRY -> this.initRegistry();
+             case INBOX -> this.initInbox();
+             case SEND -> this.initSend();
+             case VIEWER -> this.initViewer();
+             case WANTED -> this.initWanted();
+             case DOSSIER -> this.initDossier();
+             case WIRE -> this.initWire();
+             default -> {
+             }
+          }
       }
    }
 
@@ -794,6 +853,219 @@ public final class ComputerScreen extends UiScreen {
       }
    }
 
+   // ---------------------------------------------------------------- wanted / dossier / wire
+
+   private void initWanted() {
+      int lw = this.cw * 54 / 100;
+      int rx = this.cx + lw + 8;
+      int rw = this.cx + this.cw - 2 - rx;
+      int by = this.cy + this.ch - 20;
+      boolean canEdit = this.wantedData.getBoolean("CanEdit");
+      ListTag list = this.wantedData.getList("List", 10);
+
+      this.cbtn(L.t("Обновить"), this.cx + 2, by, 76, 16, () -> ClientOffice.req("wanted_list"));
+      this.cbtn(L.t("Снять с розыска"), this.cx + 82, by, 114, 16, () -> {
+         if (this.wantedSel >= 0 && this.wantedSel < list.size()) {
+            CompoundTag req = new CompoundTag();
+            req.putString("Name", list.getCompound(this.wantedSel).getString("Name"));
+            ClientOffice.req("wanted_remove", req);
+         }
+      }).enabled(canEdit && this.wantedSel >= 0 && this.wantedSel < list.size());
+
+      if (canEdit) {
+         NameField nf = this.nameField(rx, this.cy + 16, rw, L.t("Ник нарушителя"), this.wantedName, 32, s -> this.wantedName = s, false, false);
+         nf.light();
+         this.lfield(rx, this.cy + 48, rw, L.t("Причина (контрабанда, долг…)"), this.wantedReason, 100, s -> this.wantedReason = s);
+         this.lfield(rx, this.cy + 80, rw - 66, "minecraft:emerald", this.wantedFineItem, 64, s -> this.wantedFineItem = s);
+         this.cbtn("−", rx + rw - 62, this.cy + 80, 18, 18, () -> {
+            this.wantedFineCnt = Math.max(0, this.wantedFineCnt - 1);
+            this.rebuildWidgets();
+         });
+         this.cbtn("+", rx + rw - 18, this.cy + 80, 18, 18, () -> {
+            this.wantedFineCnt = Math.min(256, this.wantedFineCnt + 1);
+            this.rebuildWidgets();
+         });
+         this.cbtn("⚠ " + L.t("Объявить в розыск"), rx, this.cy + 106, rw, 18, () -> {
+            CompoundTag req = new CompoundTag();
+            req.putString("Name", this.wantedName);
+            req.putString("Reason", this.wantedReason);
+            req.putString("FineItem", this.wantedFineItem);
+            req.putInt("FineCnt", this.wantedFineCnt);
+            ClientOffice.req("wanted_add", req);
+            this.wantedReason = "";
+         });
+      }
+   }
+
+   private void renderWanted(GuiGraphics g, int mx, int my) {
+      int lx = this.cx + 2;
+      int ly = this.cy + 4;
+      int lw = this.cw * 54 / 100;
+      int lh = this.ch - 28;
+      sunken(g, lx, ly, lw, lh);
+      ListTag list = this.wantedData.getList("List", 10);
+      int rows = Math.max(1, (lh - 4) / 22);
+      if (list.isEmpty()) {
+         g.drawString(this.font, L.t("База розыска чиста."), lx + 5, ly + 6, GREY_TXT, false);
+      } else {
+         for (int r = 0; r < rows && this.wantedScroll + r < list.size(); r++) {
+            int i = this.wantedScroll + r;
+            CompoundTag w = list.getCompound(i);
+            int ry = ly + 2 + r * 22;
+            boolean sel = i == this.wantedSel;
+            if (sel) g.fill(lx + 2, ry, lx + lw - 2, ry + 21, SEL);
+            g.drawString(this.font, "⚠ " + w.getString("Name"), lx + 5, ry + 2, sel ? -1 : 0xFFB01010, false);
+            String fine = w.getString("FineText");
+            String sub = w.getString("Reason") + (fine.isEmpty() ? "" : " [" + fine + "]");
+            g.drawString(this.font, Ui.ellipsize(this.font, sub, lw - 10), lx + 5, ry + 12, sel ? -1 : GREY_TXT, false);
+         }
+      }
+      int rx = lx + lw + 6;
+      int rw = this.cx + this.cw - 2 - rx;
+      if (this.wantedData.getBoolean("CanEdit")) {
+         g.drawString(this.font, L.t("Имя подозреваемого:"), rx, this.cy + 5, BLACK, false);
+         g.drawString(this.font, L.t("Причина розыска:"), rx, this.cy + 37, BLACK, false);
+         g.drawString(this.font, L.t("Штраф (0 = без штрафа):"), rx, this.cy + 69, BLACK, false);
+         g.drawCenteredString(this.font, String.valueOf(this.wantedFineCnt), rx + rw - 31, this.cy + 85, BLACK);
+      } else {
+         g.drawString(this.font, L.t("Только просмотр"), rx, this.cy + 8, GREY_TXT, false);
+      }
+      int hy = this.cy + 132;
+      for (String l : Ui.wrap(this.font, L.t("Шлагбаумы, пограничники и считыватели автоматически блокируют граждан из базы и включают тревогу."), rw)) {
+         if (hy > this.cy + this.ch - 26) break;
+         g.drawString(this.font, l, rx, hy, GREY_TXT, false);
+         hy += 10;
+      }
+   }
+
+   private void initDossier() {
+      NameField qf = this.nameField(this.cx + 2, this.cy + 14, Math.min(200, this.cw - 80), L.t("Ник гражданина"), this.dossierQuery, 32, s -> this.dossierQuery = s, false, false);
+      qf.light();
+      this.cbtn(L.t("Найти"), this.cx + 6 + Math.min(200, this.cw - 80), this.cy + 14, 68, 18, () -> {
+         CompoundTag req = new CompoundTag();
+         req.putString("Query", this.dossierQuery);
+         ClientOffice.req("dossier_lookup", req);
+      });
+      String target = this.dossierData.getString("Target");
+      if (!target.isEmpty()) {
+         int by = this.cy + this.ch - 22;
+         this.lfield(this.cx + 2, by, this.cw - 92, L.t("Служебная заметка в досье…"), this.dossierNote, 120, s -> this.dossierNote = s);
+         this.cbtn("+ " + L.t("Заметка"), this.cx + this.cw - 86, by, 84, 18, () -> {
+            CompoundTag req = new CompoundTag();
+            req.putString("Target", target);
+            req.putString("Note", this.dossierNote);
+            ClientOffice.req("dossier_note", req);
+            this.dossierNote = "";
+         });
+      }
+   }
+
+   private void renderDossier(GuiGraphics g) {
+      g.drawString(this.font, L.t("Поиск личного дела гражданина:"), this.cx + 2, this.cy + 4, BLACK, false);
+      int px = this.cx + 2;
+      int py = this.cy + 36;
+      int pw = this.cw - 4;
+      int ph = this.ch - 62;
+      sunken(g, px, py, pw, ph);
+      int x = px + 6;
+      int w = pw - 12;
+      int y = py + 5;
+      String target = this.dossierData.getString("Target");
+      if (target.isEmpty()) {
+         g.drawString(this.font, L.t("Введите ник игрока, чтобы просмотреть статус, организации, документы и заметки."), x, y, GREY_TXT, false);
+         return;
+      }
+      boolean online = this.dossierData.getBoolean("Online");
+      g.drawString(this.font, target + (online ? "  ● ONLINE" : "  ○ OFFLINE"), x, y, online ? 0xFF007800 : BLACK, false);
+      y += 12;
+      if (this.dossierData.getBoolean("Wanted")) {
+         g.fill(x, y, x + w, y + 13, 0xFFB81818);
+         String ws = "⚠ " + L.t("В РОЗЫСКЕ: ") + this.dossierData.getString("WantedReason");
+         g.drawString(this.font, Ui.ellipsize(this.font, ws, w - 6), x + 3, y + 3, -1, false);
+         y += 16;
+      }
+      ListTag orgs = this.dossierData.getList("Orgs", 8);
+      if (!orgs.isEmpty()) {
+         StringBuilder sb = new StringBuilder();
+         for (int i = 0; i < orgs.size(); i++) {
+            if (i > 0) sb.append(", ");
+            sb.append(orgs.getString(i));
+         }
+         g.drawString(this.font, Ui.ellipsize(this.font, L.t("Организации: ") + sb, w), x, y, SEL, false);
+         y += 11;
+      }
+      ListTag docs = this.dossierData.getList("Docs", 8);
+      if (!docs.isEmpty()) {
+         g.drawString(this.font, L.t("Документы в реестре (") + docs.size() + "):", x, y, GREY_TXT, false);
+         y += 10;
+         for (int i = 0; i < Math.min(4, docs.size()) && y < py + ph - 24; i++) {
+            g.drawString(this.font, Ui.ellipsize(this.font, "• " + docs.getString(i), w), x + 4, y, BLACK, false);
+            y += 10;
+         }
+      }
+      ListTag notes = this.dossierData.getList("Notes", 8);
+      g.drawString(this.font, L.t("Заметки сотрудников:"), x, y + 2, GREY_TXT, false);
+      y += 12;
+      if (notes.isEmpty()) {
+         g.drawString(this.font, L.t("Заметок пока нет."), x + 4, y, GREY_TXT, false);
+      } else {
+         for (int i = 0; i < notes.size() && y < py + ph - 10; i++) {
+            g.drawString(this.font, Ui.ellipsize(this.font, notes.getString(i), w), x + 4, y, BLACK, false);
+            y += 10;
+         }
+      }
+   }
+
+   private void initWire() {
+      int by = this.cy + this.ch - 22;
+      boolean canUrg = this.wireData.getBoolean("CanUrgent");
+      int btnW = canUrg ? 188 : 124;
+      this.lfield(this.cx + 2, by, this.cw - btnW - 6, L.t("Телеграмма / сводка по постам КПП…"), this.wireMsg, 140, s -> this.wireMsg = s);
+      int bx = this.cx + this.cw - btnW;
+      if (canUrg) {
+         this.cbtn(this.wireUrgent ? "⚡!" : "⚡", bx, by, 24, 18, () -> {
+            this.wireUrgent = !this.wireUrgent;
+            this.rebuildWidgets();
+         }).selected(this.wireUrgent);
+         bx += 26;
+      }
+      this.cbtn(L.t("Передать"), bx, by, 80, 18, () -> {
+         if (!this.wireMsg.isBlank()) {
+            CompoundTag req = new CompoundTag();
+            req.putString("Msg", this.wireMsg);
+            req.putBoolean("Urgent", this.wireUrgent);
+            ClientOffice.req("wire_post", req);
+            this.wireMsg = "";
+         }
+      });
+      this.cbtn("↻", bx + 82, by, 20, 18, () -> ClientOffice.req("wire_list"));
+   }
+
+   private void renderWire(GuiGraphics g) {
+      int lx = this.cx + 2;
+      int ly = this.cy + 4;
+      int lw = this.cw - 4;
+      int lh = this.ch - 30;
+      sunken(g, lx, ly, lw, lh);
+      ListTag posts = this.wireData.getList("Posts", 10);
+      if (posts.isEmpty()) {
+         g.drawString(this.font, L.t("Лента телетайпа пуста. Передайте первую сводку!"), lx + 6, ly + 6, GREY_TXT, false);
+         return;
+      }
+      int y = ly + 5;
+      for (int i = this.wireScroll; i < posts.size() && y < ly + lh - 12; i++) {
+         CompoundTag p = posts.getCompound(i);
+         boolean urg = p.getBoolean("Urgent");
+         String line = (urg ? "⚡ " : "") + "[" + p.getString("Time") + "] " + p.getString("From") + ": " + p.getString("Msg");
+         for (String wl : Ui.wrap(this.font, line, lw - 12)) {
+            if (y > ly + lh - 12) break;
+            g.drawString(this.font, wl, lx + 5, y, urg ? 0xFFB81010 : BLACK, false);
+            y += 10;
+         }
+         y += 2;
+      }
+   }
+
    // ---------------------------------------------------------------- about
 
    private void renderAbout(GuiGraphics g) {
@@ -919,6 +1191,33 @@ public final class ComputerScreen extends UiScreen {
             g.fill(ix + 7, iy + 8, ix + 21, iy + 18, -4642513);
             g.fill(ix + 11, iy + 10, ix + 17, iy + 16, -1522621);
          }
+         case WANTED -> {
+            g.fill(ix + 1, iy + 1, ix + 27, iy + 27, 0xFF981414);
+            g.fill(ix + 3, iy + 3, ix + 25, iy + 25, 0xFFE63030);
+            g.drawCenteredString(this.font, "!", ix + 14, iy + 10, -1);
+         }
+         case DOSSIER -> {
+            g.fill(ix + 1, iy + 4, ix + 27, iy + 26, 0xFF9C7B3C);
+            g.fill(ix + 2, iy + 2, ix + 13, iy + 6, 0xFFD2B066);
+            g.fill(ix + 3, iy + 6, ix + 25, iy + 24, 0xFFE2C47A);
+            g.fill(ix + 6, iy + 10, ix + 13, iy + 17, 0xFF3E5A80);
+            g.fill(ix + 15, iy + 11, ix + 22, iy + 13, 0xFF5A4824);
+            g.fill(ix + 15, iy + 15, ix + 22, iy + 17, 0xFF5A4824);
+         }
+         case WIRE -> {
+            g.fill(ix + 2, iy + 2, ix + 26, iy + 26, 0xFF2A3B48);
+            g.fill(ix + 4, iy + 4, ix + 24, iy + 16, 0xFF102418);
+            g.fill(ix + 6, iy + 7, ix + 20, iy + 9, 0xFF4CF080);
+            g.fill(ix + 6, iy + 11, ix + 16, iy + 13, 0xFF4CF080);
+            g.fill(ix + 5, iy + 18, ix + 23, iy + 24, 0xFFD4C8A4);
+         }
+         case MINESWEEPER -> {
+            g.fill(ix + 2, iy + 2, ix + 26, iy + 26, 0xFFC0C0C0);
+            g.fill(ix + 9, iy + 9, ix + 19, iy + 19, 0xFF101010);
+            g.fill(ix + 13, iy + 5, ix + 15, iy + 23, 0xFF101010);
+            g.fill(ix + 5, iy + 13, ix + 23, iy + 15, 0xFF101010);
+            g.fill(ix + 10, iy + 10, ix + 13, iy + 13, 0xFFFFFFFF);
+         }
          default -> {
             g.fill(ix, iy, ix + 28, iy + 20, -12566464);
             g.fill(ix + 2, iy + 2, ix + 26, iy + 17, -15641470);
@@ -958,10 +1257,13 @@ public final class ComputerScreen extends UiScreen {
       g.fill(this.mx0 + this.mw - 18, this.my0 + this.mh - 12, this.mx0 + this.mw - 12, this.my0 + this.mh - 9, -14375918);
 
       for (int i = 0; i < DESKTOP.length; i++) {
-         int ix = this.sx0 + 6;
-         int iy = this.sy0 + 6 + i * this.iconPitch();
-         boolean hov = mx >= ix + 2 && mx < ix + 62 && my >= iy && my < iy + 44 && !this.startOpen;
-         this.desktopIcon(g, DESKTOP[i], ix, iy, hov);
+         int ix = this.iconX(i);
+         int iy = this.iconY(i);
+         boolean hidden = this.active != null && ix >= this.wx - 8;
+         if (!hidden) {
+            boolean hov = mx >= ix + 2 && mx < ix + 62 && my >= iy && my < iy + 40 && !this.startOpen;
+            this.desktopIcon(g, DESKTOP[i], ix, iy, hov);
+         }
       }
 
       int tbY = this.sy0 + this.sh - 18;
@@ -985,14 +1287,18 @@ public final class ComputerScreen extends UiScreen {
          }
 
          g.drawString(this.font, Ui.ellipsize(this.font, L.t(this.active.title), this.ww - 50), this.wx + 8, this.wy + 6, -1, false);
-         switch (this.active) {
-            case ARCHIVE -> this.renderArchive(g, mx, my);
-            case REGISTRY -> this.renderRegistry(g);
-            case INBOX -> this.renderInbox(g, mx, my);
-            case SEND -> this.renderSend(g);
-            case VIEWER -> this.renderViewer(g);
-            case ABOUT -> this.renderAbout(g);
-         }
+          switch (this.active) {
+             case ARCHIVE -> this.renderArchive(g, mx, my);
+             case REGISTRY -> this.renderRegistry(g);
+             case INBOX -> this.renderInbox(g, mx, my);
+             case SEND -> this.renderSend(g);
+             case VIEWER -> this.renderViewer(g);
+             case WANTED -> this.renderWanted(g, mx, my);
+             case DOSSIER -> this.renderDossier(g);
+             case WIRE -> this.renderWire(g);
+             case MINESWEEPER -> this.minesweeper.render(g, this.font, this.cx, this.cy, this.cw, this.ch);
+             case ABOUT -> this.renderAbout(g);
+          }
       }
 
       g.flush();
@@ -1000,7 +1306,7 @@ public final class ComputerScreen extends UiScreen {
          // desktop labels were drawn with text depth; clear it so the menu really lies on top
          com.mojang.blaze3d.systems.RenderSystem.clear(256, net.minecraft.client.Minecraft.ON_OSX);
          int n = DESKTOP.length + 2;
-         int h = 16 * n + 10;
+         int h = 14 * n + 10;
          int y0 = tbY - h;
          raised(g, this.sx0 + 2, y0, 156, h);
          g.fillGradient(this.sx0 + 5, y0 + 3, this.sx0 + 21, y0 + h - 3, -16112534, -14336);
@@ -1041,15 +1347,34 @@ public final class ComputerScreen extends UiScreen {
          }
 
          for (int i = 0; i < DESKTOP.length; i++) {
-            int ix = this.sx0 + 6;
-            int iy = this.sy0 + 6 + i * this.iconPitch();
-            if (mx >= ix + 2 && mx < ix + 62 && my >= iy && my < iy + 44) {
+            int ix = this.iconX(i);
+            int iy = this.iconY(i);
+            boolean hidden = this.active != null && ix >= this.wx - 8;
+            if (!hidden && mx >= ix + 2 && mx < ix + 62 && my >= iy && my < iy + 40) {
                this.openApp(DESKTOP[i]);
                return true;
             }
          }
 
-         if (this.active == App.ARCHIVE) {
+         if (this.active == App.MINESWEEPER) {
+            if (this.minesweeper.mouseClicked(mx, my, button)) {
+               return true;
+            }
+         } else if (this.active == App.WANTED) {
+            int lx = this.cx + 2;
+            int ly = this.cy + 6;
+            int lw = this.cw * 54 / 100;
+            int lh = this.ch - 32;
+            if (mx >= lx && mx < lx + lw && my >= ly && my < ly + lh) {
+               int i = this.wantedScroll + (int)((my - ly) / 22.0);
+               if (i >= 0 && i < this.wantedData.getList("List", 10).size()) {
+                  this.wantedSel = i;
+                  Sounds.play(Sounds.CLICK, 1.6F, 0.3F);
+                  this.rebuildWidgets();
+                  return true;
+               }
+            }
+         } else if (this.active == App.ARCHIVE) {
             int lx = this.cx + 2;
             int ly = this.cy + 28;
             if (mx >= lx && mx < lx + this.listW() && my >= ly && my < ly + this.listRows * 12) {
@@ -1085,6 +1410,10 @@ public final class ComputerScreen extends UiScreen {
          this.scroll = Math.max(0, Math.min(Math.max(0, this.data.entries.size() - this.listRows), this.scroll + d));
       } else if (this.active == App.INBOX) {
          this.inScroll = Math.max(0, Math.min(Math.max(0, this.inboxList().size() - this.listRows), this.inScroll + d));
+      } else if (this.active == App.WANTED) {
+         this.wantedScroll = Math.max(0, Math.min(Math.max(0, this.wantedData.getList("List", 10).size() - 4), this.wantedScroll + d));
+      } else if (this.active == App.WIRE) {
+         this.wireScroll = Math.max(0, Math.min(Math.max(0, this.wireData.getList("Posts", 10).size() - 4), this.wireScroll + d));
       }
 
       return true;

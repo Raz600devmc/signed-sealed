@@ -27,6 +27,10 @@ public final class BarrierConfigScreen extends UiScreen {
    private String contraband;
    private boolean alarmOnDeny;
    private String label;
+   private String feeItem;
+   private int feeCnt;
+   private int vault;
+   private String vaultText;
    private final int passes;
    private final List<String> log = new ArrayList<>();
 
@@ -50,6 +54,10 @@ public final class BarrierConfigScreen extends UiScreen {
       this.contraband = t.getString("Contraband");
       this.alarmOnDeny = t.getBoolean("AlarmOnDeny");
       this.label = t.getString("Label");
+      this.feeItem = t.contains("FeeItem") ? t.getString("FeeItem") : "minecraft:emerald";
+      this.feeCnt = t.getInt("FeeCnt");
+      this.vault = t.getInt("Vault");
+      this.vaultText = t.getString("VaultText");
       this.passes = t.getInt("Passes");
       ListTag l = t.getList("Log", 8);
       for (int i = 0; i < l.size(); i++) {
@@ -130,8 +138,19 @@ public final class BarrierConfigScreen extends UiScreen {
       UiField fLabel = this.field(rx, this.y0 + 110, rw, L.t("Пост №1"), this.label, 40, v -> this.label = v);
       fLabel.label(L.t("Подпись поста"));
 
+      UiField fFee = this.field(rx, this.y0 + 144, rw - 76, "minecraft:emerald", this.feeItem, 64, v -> this.feeItem = v);
+      fFee.label(L.t("Пошлина за проезд (0 = бесплатно)"));
+      this.button("−", rx + rw - 72, this.y0 + 144, 20, 18, () -> {
+         this.feeCnt = Math.max(0, this.feeCnt - 1);
+         this.rebuildWidgets();
+      });
+      this.button("+", rx + rw - 20, this.y0 + 144, 20, 18, () -> {
+         this.feeCnt = Math.min(64, this.feeCnt + 1);
+         this.rebuildWidgets();
+      });
+
       int by = this.y0 + this.h0 - 28;
-      this.button(L.t("Сохранить"), this.x0 + 14, by, 130, 20, () -> {
+      this.button(L.t("Сохранить"), this.x0 + 14, by, 108, 20, () -> {
          CompoundTag t = new CompoundTag();
          t.putLong("Pos", this.pos);
          t.putInt("ArmLen", this.armLen);
@@ -145,15 +164,22 @@ public final class BarrierConfigScreen extends UiScreen {
          t.putString("Contraband", this.contraband);
          t.putBoolean("AlarmOnDeny", this.alarmOnDeny);
          t.putString("Label", this.label);
+         t.putString("FeeItem", this.feeItem);
+         t.putInt("FeeCnt", this.feeCnt);
          ClientOffice.req("barrier_save", t);
          this.onClose();
       }).primary();
-      this.button(L.t("Открыть / Закрыть"), this.x0 + 150, by, 130, 20, () -> {
+      this.button(L.t("Открыть / Закрыть"), this.x0 + 126, by, 118, 20, () -> {
          CompoundTag t = new CompoundTag();
          t.putLong("Pos", this.pos);
          ClientOffice.req("barrier_toggle", t);
       });
-      this.button(L.t("Закрыть"), this.x0 + this.w0 - 94, by, 80, 20, this::onClose).ghost();
+      this.button(L.t("Касса: ") + (this.vault > 0 ? this.vaultText : "0"), this.x0 + 248, by, 130, 20, () -> {
+         CompoundTag t = new CompoundTag();
+         t.putLong("Pos", this.pos);
+         ClientOffice.req("barrier_collect", t);
+      }).enabled(this.vault > 0);
+      this.button(L.t("Закрыть"), this.x0 + this.w0 - 84, by, 70, 20, this::onClose).ghost();
    }
 
    @Override
@@ -166,8 +192,10 @@ public final class BarrierConfigScreen extends UiScreen {
       int rx = lx + lw + 12;
       int rw = this.w0 - 28 - lw - 12;
 
-      int logY = this.y0 + 140;
-      int logH = this.h0 - 176;
+      g.drawCenteredString(this.font, String.valueOf(this.feeCnt), rx + rw - 36, this.y0 + 149, 0xFFFFD666);
+
+      int logY = this.y0 + 170;
+      int logH = this.h0 - 206;
       g.fill(rx, logY, rx + rw, logY + logH, 0xFF14171D);
       Ui.outline(g, rx, logY, rw, logH, 0xFF333844);
       g.drawString(this.font, L.t("Журнал проездов (") + this.passes + ")", rx + 6, logY + 5, -2641559, false);

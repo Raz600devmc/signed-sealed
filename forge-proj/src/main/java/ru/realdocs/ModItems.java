@@ -29,6 +29,7 @@ public final class ModItems {
    public static final RegistryObject<Item> PARCEL = ITEMS.register("parcel", () -> new ru.realdocs.item.ParcelItem(new Properties().stacksTo(1)));
    public static final RegistryObject<Item> COURIER_DRONE = ITEMS.register("courier_drone", () -> new ru.realdocs.item.CourierDroneItem(new Properties().stacksTo(1)));
    public static final RegistryObject<Item> POSTAGE_STAMP = ITEMS.register("postage_stamp", () -> new ru.realdocs.item.PostageStampItem(new Properties().stacksTo(16)));
+   public static final RegistryObject<Item> DOC_FRAME = ITEMS.register("doc_frame", () -> new ru.realdocs.item.DocFrameItem(new Properties().stacksTo(16)));
 
    private ModItems() {
    }

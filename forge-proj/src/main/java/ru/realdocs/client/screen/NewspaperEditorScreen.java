@@ -194,6 +194,21 @@ public final class NewspaperEditorScreen extends UiScreen {
             this.button(names[i], x + i * (bw + 3), y + 40, bw, 28, () -> this.choose(k)).primary();
          }
 
+         if (ru.realdocs.client.DraftAutoSave.has("news_draft")) {
+            this.button("↺ " + L.t("Восстановить автосохранение"), x, y + 82, w - 76, 20, () -> {
+               net.minecraft.nbt.CompoundTag tag = ru.realdocs.client.DraftAutoSave.load("news_draft");
+               if (tag != null) {
+                  this.m = PaperCodec.read(tag);
+                  this.choosing = false;
+                  this.page = 0;
+                  this.sel = -1;
+                  this.dirty = true;
+                  this.changed = true;
+                  this.ok(L.t("Черновик вёрстки восстановлен."));
+                  this.rebuildWidgets();
+               }
+            });
+         }
          this.button(L.t("Закрыть"), x + w - 70, y + 82, 70, this::onClose).ghost();
       } else {
          this.buildToolbar();
@@ -384,6 +399,34 @@ public final class NewspaperEditorScreen extends UiScreen {
          int k = i;
          this.fbtn(PaperModel.FORMATS[i], x + i * (third + 3), y, i == 2 ? w - 2 * (third + 3) : third, 18, () -> this.applyTemplate(k)).ghost();
       }
+
+      y += 24;
+      int half = (w - 4) / 2;
+      this.fbtn("📋 " + L.t("Экспорт"), x, y, half, 18, () -> {
+         this.m.sanitize();
+         String code = ru.realdocs.util.ClipboardCodec.encode(ru.realdocs.util.ClipboardCodec.PREFIX_NEWS, PaperCodec.write(this.m));
+         if (!code.isEmpty()) {
+            this.minecraft.keyboardHandler.setClipboard(code);
+            this.ok(L.t("Макет скопирован в буфер обмена (SSNEWS1)."));
+         }
+      });
+      this.fbtn("📥 " + L.t("Импорт"), x + half + 4, y, w - half - 4, 18, () -> {
+         net.minecraft.nbt.CompoundTag tag = ru.realdocs.util.ClipboardCodec.decode(
+            ru.realdocs.util.ClipboardCodec.PREFIX_NEWS, this.minecraft.keyboardHandler.getClipboard());
+         if (tag == null) {
+            this.error(L.t("В буфере нет корректного кода макета SSNEWS1."));
+            return;
+         }
+         this.snap();
+         String keepId = this.m.id;
+         this.m = PaperCodec.read(tag);
+         this.m.id = keepId;
+         this.m.sanitize();
+         this.page = 0;
+         this.sel = -1;
+         this.dirtyRebuild();
+         this.ok(L.t("Макет импортирован из буфера!"));
+      });
 
       y += 26;
       String[] help = new String[]{
@@ -837,6 +880,7 @@ public final class NewspaperEditorScreen extends UiScreen {
          if (ok) {
             this.m.id = id;
             this.changed = false;
+            ru.realdocs.client.DraftAutoSave.clear("news_draft");
             PaperCache.INSTANCE.local(this.m);
             this.status = msg;
             this.statusColor = -10628481;
@@ -859,10 +903,13 @@ public final class NewspaperEditorScreen extends UiScreen {
    }
 
    public void onClose() {
+      if (this.changed && !this.choosing && this.m != null) {
+         ru.realdocs.client.DraftAutoSave.save("news_draft", PaperCodec.write(this.m));
+      }
       long now = System.currentTimeMillis();
       if (this.changed && !this.choosing && now - this.closeArm > 3000L) {
          this.closeArm = now;
-         this.info(L.t("Есть несохранённые изменения. Закройте ещё раз, чтобы выйти без сохранения."));
+         this.info(L.t("Есть несохранённые изменения (автосохранено). Закройте ещё раз, чтобы выйти."));
       } else {
          super.onClose();
       }

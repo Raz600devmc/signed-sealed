@@ -1,0 +1,12 @@
+# Build & IDE artifacts
+.gradle/
+build/
+run/
+out/
+.idea/
+*.iml
+*.log
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db

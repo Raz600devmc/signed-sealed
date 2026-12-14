@@ -505,7 +505,7 @@ public final class DocRenderer {
 
    static void copyMark(Graphics2D g) {
       AffineTransform old = g.getTransform();
-      g.setColor(new Color(90, 90, 100, 46));
+      g.setColor(new Color(140, 40, 40, 38));
       g.setFont(new Font("SansSerif", 1, 34));
 
       for (int row = -2; row < 9; row++) {
@@ -516,6 +516,18 @@ public final class DocRenderer {
          g.drawString(s, (float)(310.0 - (double)g.getFontMetrics().stringWidth(s) / 2.0), 438.5F);
       }
 
+      // Bold official stamped "КОПИЯ" box in upper-right margin
+      g.setTransform(old);
+      g.translate(480.0, 106.0);
+      g.rotate(Math.toRadians(-12.0));
+      g.setColor(new Color(185, 28, 28, 175));
+      g.setStroke(new BasicStroke(3.2F));
+      g.draw(new Double(-62.0, -20.0, 124.0, 40.0));
+      g.setStroke(new BasicStroke(1.2F));
+      g.draw(new Double(-57.0, -15.0, 114.0, 30.0));
+      g.setFont(new Font("SansSerif", 1, 22));
+      String stamp = L.t("КОПИЯ");
+      g.drawString(stamp, (float)(-g.getFontMetrics().stringWidth(stamp) / 2.0), 8.0F);
       g.setTransform(old);
    }
 

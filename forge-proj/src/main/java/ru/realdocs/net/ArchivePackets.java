@@ -184,8 +184,15 @@ public final class ArchivePackets {
       public final int n;
       public final boolean locked;
       public final boolean toServer;
+      public final String feeItem;
+      public final int feeCount;
+      public final int vaultCount;
 
       public BlockConfig(BlockPos pos, int kind, String label, String text, String members, int mode, int n, boolean locked, boolean toServer) {
+         this(pos, kind, label, text, members, mode, n, locked, toServer, "", 0, 0);
+      }
+
+      public BlockConfig(BlockPos pos, int kind, String label, String text, String members, int mode, int n, boolean locked, boolean toServer, String feeItem, int feeCount, int vaultCount) {
          this.pos = pos;
          this.kind = kind;
          this.label = label == null ? "" : label;
@@ -195,11 +202,15 @@ public final class ArchivePackets {
          this.n = n;
          this.locked = locked;
          this.toServer = toServer;
+         this.feeItem = feeItem == null ? "" : feeItem;
+         this.feeCount = feeCount;
+         this.vaultCount = vaultCount;
       }
 
       public static BlockConfig decode(FriendlyByteBuf b) {
          return new BlockConfig(
-            b.readBlockPos(), b.readVarInt(), b.readUtf(48), b.readUtf(80), b.readUtf(600), b.readVarInt(), b.readVarInt(), b.readBoolean(), b.readBoolean()
+            b.readBlockPos(), b.readVarInt(), b.readUtf(48), b.readUtf(80), b.readUtf(600), b.readVarInt(), b.readVarInt(), b.readBoolean(), b.readBoolean(),
+            b.readUtf(64), b.readVarInt(), b.readVarInt()
          );
       }
 
@@ -214,6 +225,9 @@ public final class ArchivePackets {
          b.writeVarInt(this.n);
          b.writeBoolean(this.locked);
          b.writeBoolean(this.toServer);
+         b.writeUtf(cut(this.feeItem, 64), 64);
+         b.writeVarInt(this.feeCount);
+         b.writeVarInt(this.vaultCount);
       }
 
       @Override

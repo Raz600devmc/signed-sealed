@@ -1,9 +1,11 @@
 package ru.realdocs.client.screen;
 
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import ru.realdocs.L;
 import ru.realdocs.blockentity.GateBE;
+import ru.realdocs.client.ClientOffice;
 import ru.realdocs.client.ui.Ui;
 import ru.realdocs.client.ui.UiField;
 import ru.realdocs.client.ui.UiScreen;
@@ -19,6 +21,9 @@ public final class BlockConfigScreen extends UiScreen {
    private int mode;
    private int n;
    private boolean locked;
+   private String feeItem;
+   private int feeCount;
+   private int vaultCount;
    private int x0;
    private int y0;
    private int w0;
@@ -33,6 +38,9 @@ public final class BlockConfigScreen extends UiScreen {
       this.mode = c.mode;
       this.n = c.n;
       this.locked = c.locked;
+      this.feeItem = c.feeItem.isEmpty() ? "minecraft:emerald" : c.feeItem;
+      this.feeCount = c.feeCount;
+      this.vaultCount = c.vaultCount;
    }
 
    private boolean gate() {
@@ -40,9 +48,9 @@ public final class BlockConfigScreen extends UiScreen {
    }
 
    protected void init() {
-      this.w0 = Math.min(320, this.width - 24);
+      this.w0 = Math.min(340, this.width - 24);
       int noteH = this.gate() ? 0 : this.font.split(Component.literal(L.t("Сканер и компьютер с одной сетью работают с одним архивом.")), this.w0 - 24).size() * 10 + 6;
-      this.h0 = (this.gate() ? 262 : 210) + noteH;
+      this.h0 = (this.gate() ? 314 : 210) + noteH;
       this.x0 = (this.width - this.w0) / 2;
       this.y0 = (this.height - this.h0) / 2;
       int x = this.x0 + 12;
@@ -76,7 +84,18 @@ public final class BlockConfigScreen extends UiScreen {
             this.n = Math.min(10, this.n + 1);
             this.rebuildWidgets();
          });
-         y += 26;
+         y += 34;
+         UiField ff = this.field(x, y, w - 76, "minecraft:emerald", this.feeItem, 64, s -> this.feeItem = s);
+         ff.label(L.t("Оплата прохода без билета (0 = выкл.)"));
+         this.button("−", x + w - 72, y, 20, 18, () -> {
+            this.feeCount = Math.max(0, this.feeCount - 1);
+            this.rebuildWidgets();
+         });
+         this.button("+", x + w - 20, y, 20, 18, () -> {
+            this.feeCount = Math.min(64, this.feeCount + 1);
+            this.rebuildWidgets();
+         });
+         y += 24;
       }
 
       UiField mf = this.nameField(x, y + 10, w, L.t("ники или @организация через запятую"), this.members, 600, s -> this.members = s, true, false);
@@ -87,10 +106,19 @@ public final class BlockConfigScreen extends UiScreen {
          this.rebuildWidgets();
       }).selected(this.locked);
       int by = this.y0 + this.h0 - 28;
-      this.button(L.t("Сохранить"), x, by, 100, 20, () -> {
-         Net.sendToServer(new ArchivePackets.BlockConfig(this.c.pos, this.c.kind, this.label, this.text, this.members, this.mode, this.n, this.locked, true));
+      this.button(L.t("Сохранить"), x, by, 96, 20, () -> {
+         Net.sendToServer(new ArchivePackets.BlockConfig(this.c.pos, this.c.kind, this.label, this.text, this.members, this.mode, this.n, this.locked, true, this.feeItem, this.feeCount, this.vaultCount));
          this.onClose();
       }).primary();
+      if (this.gate()) {
+         this.button(L.t("Касса: ") + this.vaultCount, x + 102, by, 108, 20, () -> {
+            CompoundTag req = new CompoundTag();
+            req.putLong("Pos", this.c.pos.asLong());
+            ClientOffice.req("gate_collect", req);
+            this.vaultCount = 0;
+            this.rebuildWidgets();
+         }).enabled(this.vaultCount > 0);
+      }
       this.button(L.t("Закрыть"), this.x0 + this.w0 - 74, by, 62, 20, this::onClose).ghost();
    }
 
@@ -104,6 +132,7 @@ public final class BlockConfigScreen extends UiScreen {
          String p = this.n + L.t(" с");
          g.drawString(this.font, p, x + 43 - this.font.width(p) / 2, y + 5, -1183755, false);
          g.drawString(this.font, L.t("Время прохода и сигнала"), x + 94, y + 5, -6253953, false);
+         g.drawCenteredString(this.font, String.valueOf(this.feeCount), x + (this.w0 - 24) - 36, y + 39, 0xFFFFD666);
       } else {
          int ny = this.y0 + 26;
 

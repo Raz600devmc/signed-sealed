@@ -262,6 +262,32 @@ public final class TemplateEditorScreen extends UiScreen {
          y += 22;
          this.button(this.d.hideNumber ? L.t("Без номера") : L.t("С номером"), x, y, half, 18, () -> this.cycle(() -> this.d.hideNumber = !this.d.hideNumber)).enabled(ed);
          this.button(this.d.hideDate ? L.t("Без даты") : L.t("С датой"), x + half + 4, y, w - half - 4, 18, () -> this.cycle(() -> this.d.hideDate = !this.d.hideDate)).enabled(ed);
+         y += 26;
+         this.button("📋 " + L.t("Экспорт кода"), x, y, half, 18, () -> {
+            CompoundTag t = new CompoundTag();
+            t.put("Design", this.d.copy().write());
+            t.putString("Subject", this.subject);
+            t.putString("Body", this.body);
+            String code = ru.realdocs.util.ClipboardCodec.encode(ru.realdocs.util.ClipboardCodec.PREFIX_DOC_TPL, t);
+            if (!code.isEmpty()) {
+               this.minecraft.keyboardHandler.setClipboard(code);
+               this.ok(L.t("Код шаблона скопирован в буфер обмена (SSDOC1)."));
+            }
+         });
+         this.button("📥 " + L.t("Импорт кода"), x + half + 4, y, w - half - 4, 18, () -> {
+            CompoundTag t = ru.realdocs.util.ClipboardCodec.decode(
+               ru.realdocs.util.ClipboardCodec.PREFIX_DOC_TPL, this.minecraft.keyboardHandler.getClipboard());
+            if (t == null || !t.contains("Design", 10)) {
+               this.error(L.t("В буфере нет корректного кода шаблона SSDOC1."));
+               return;
+            }
+            this.d = DocDesign.read(t.getCompound("Design"));
+            this.d.normalize();
+            this.subject = t.getString("Subject");
+            this.body = t.getString("Body");
+            this.ok(L.t("Шаблон импортирован из буфера — не забудьте сохранить."));
+            this.rebuildWidgets();
+         }).enabled(ed);
       } else {
          UiField sf = this.field(x, y, w, L.t("тема по умолчанию"), this.subject, 140, s -> this.subject = s);
          sf.label(L.t("Тема по умолчанию"));

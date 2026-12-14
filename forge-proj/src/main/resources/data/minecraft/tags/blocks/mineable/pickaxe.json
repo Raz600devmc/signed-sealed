@@ -10,6 +10,11 @@
     "signedsealed:computer",
     "signedsealed:id_reader",
     "signedsealed:shutter_window",
-    "signedsealed:alarm"
+    "signedsealed:alarm",
+    "signedsealed:barrier_gate",
+    "signedsealed:parcel_locker",
+    "signedsealed:newsstand",
+    "signedsealed:queue_terminal",
+    "signedsealed:queue_display"
   ]
 }

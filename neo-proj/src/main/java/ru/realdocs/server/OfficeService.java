@@ -41,7 +41,8 @@ public final class OfficeService {
    }
 
    private static boolean near(ServerPlayer sp, BlockPos pos, Block block) {
-      return sp.level().getBlockState(pos).is(block) && sp.distanceToSqr((double)pos.getX() + 0.5, (double)pos.getY() + 0.5, (double)pos.getZ() + 0.5) <= 64.0;
+      return sp.level().getBlockState(pos).is(block)
+         && sp.distanceToSqr((double)pos.getX() + 0.5, (double)pos.getY() + 0.5, (double)pos.getZ() + 0.5) <= 64.0;
    }
 
    static List<PassportTemplate> printable(ServerPlayer sp) {
@@ -116,25 +117,30 @@ public final class OfficeService {
                PaperService.printRun(sp, count);
             } else if (templateId.isEmpty()) {
                ItemStack held = sp.getMainHandItem();
+               int copies = Math.max(1, Math.min(MAX_PRINT, count));
                if (!(held.getItem() instanceof DocumentItem)) {
                   DocService.err(sp, L.k("Возьмите документ в основную руку, чтобы снять копию."));
                } else {
                   DocModel d = NbtCodec.readDoc(held);
                   if (!d.issued) {
                      DocService.err(sp, L.k("Копию можно снять только с выпущенного документа."));
-                  } else if (!free && count(sp, Items.PAPER) < 1) {
-                     DocService.err(sp, L.k("Нужен лист бумаги в инвентаре."));
+                  } else if (!free && count(sp, Items.PAPER) < copies) {
+                     DocService.err(sp, L.k("Нужно листов бумаги: ") + copies + ".");
                   } else {
                      if (!free) {
-                        take(sp, Items.PAPER, 1);
+                        take(sp, Items.PAPER, copies);
                      }
 
                      d.copy = true;
-                     ItemStack out = new ItemStack((ItemLike)ModItems.DOCUMENT.get());
-                     NbtCodec.writeDoc(out, d);
-                     give(sp, out);
+                     for (int i = 0; i < copies; i++) {
+                        ItemStack out = new ItemStack((ItemLike)ModItems.DOCUMENT.get());
+                        NbtCodec.writeDoc(out, d);
+                        give(sp, out);
+                     }
                      sp.level().playSound(null, pos, (SoundEvent)ModSounds.PRINT.get(), SoundSource.BLOCKS, 0.9F, 1.0F);
-                     DocService.ok(sp, L.k("Копия напечатана. На ней пометка «КОПИЯ»: оригиналом она не является."));
+                     DocService.ok(sp, copies == 1
+                        ? L.k("Копия напечатана. На ней пометка «КОПИЯ»: оригиналом она не является.")
+                        : L.k("Напечатано копий: ") + copies + ".");
                   }
                }
             } else {
@@ -231,9 +237,7 @@ public final class OfficeService {
 
             sp.level().playSound(null, pos, (SoundEvent)ModSounds.SHRED.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
             DocService.ok(sp, annulled ? L.k("Документ уничтожен и аннулирован в реестре.") : L.k("Документ уничтожен."));
-            LOG.info(
-               "[Signed & Sealed] {} shredded {} (annulled: {})", new Object[]{sp.getGameProfile().getName(), copy.getHoverName().getString(), annulled}
-            );
+            LOG.info("[Signed & Sealed] {} shredded {} (annulled: {})", new Object[]{sp.getGameProfile().getName(), copy.getHoverName().getString(), annulled});
          }
       }
    }

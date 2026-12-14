@@ -38,6 +38,10 @@ public class BarrierGateBE extends OfficeBE {
    public boolean alarmOnDeny = true;
    /** Optional custom checkpoint lane label. */
    public String label = "";
+   /** Optional toll fee item ID and count (0 = free). */
+   public String feeItem = "minecraft:emerald";
+   public int feeCount = 0;
+   public int vaultCount = 0;
 
    public int passes;
    public final List<String> log = new ArrayList<>();
@@ -94,6 +98,9 @@ public class BarrierGateBE extends OfficeBE {
       t.putString("Contraband", this.contraband);
       t.putBoolean("AlarmOnDeny", this.alarmOnDeny);
       t.putString("Label", this.label);
+      t.putString("FeeItem", this.feeItem);
+      t.putInt("FeeCnt", this.feeCount);
+      t.putInt("Vault", this.vaultCount);
       t.putInt("Passes", this.passes);
       ListTag l = new ListTag();
       for (String s : this.log) {
@@ -115,6 +122,9 @@ public class BarrierGateBE extends OfficeBE {
       this.contraband = t.contains("Contraband") ? t.getString("Contraband") : DEFAULT_CONTRABAND;
       this.alarmOnDeny = !t.contains("AlarmOnDeny") || t.getBoolean("AlarmOnDeny");
       this.label = t.getString("Label");
+      this.feeItem = t.contains("FeeItem") ? t.getString("FeeItem") : "minecraft:emerald";
+      this.feeCount = Math.max(0, t.getInt("FeeCnt"));
+      this.vaultCount = Math.max(0, t.getInt("Vault"));
       this.passes = t.getInt("Passes");
       this.log.clear();
       ListTag l = t.getList("Log", 8);

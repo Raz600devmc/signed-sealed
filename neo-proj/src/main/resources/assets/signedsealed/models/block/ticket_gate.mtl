@@ -1,0 +1,3 @@
+newmtl ticket_gate
+Kd 1.0 1.0 1.0
+map_Kd signedsealed:block/ticket_gate

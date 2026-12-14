@@ -8,6 +8,7 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
@@ -159,8 +160,8 @@ public class CourierDroneEntity extends Entity {
       }
 
       this.flightTicks++;
-      if (this.flightTicks % 8 == 0) {
-         sl.playSound(null, this.blockPosition(), SoundEvents.BEE_LOOP, SoundSource.NEUTRAL, 0.25F, 1.85F);
+      if (this.flightTicks % 16 == 0) {
+         sl.playSound(null, this.blockPosition(), (SoundEvent)ru.realdocs.ModSounds.DRONE_HUM.get(), SoundSource.NEUTRAL, 0.45F, 1.0F);
       }
 
       if (st == STATE_LAUNCH) {

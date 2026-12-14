@@ -1,23 +1,27 @@
 # Signed & Sealed
 
-In-game documents, stamps, hand-drawn signatures, and passports with visas, border stamps, security marks, and authenticity checks for roleplay servers.
+In-game documents, stamps, hand-drawn signatures, passports, visas, postal lockers, newsstands, electronic queues, checkpoint intercoms, and OfficeOS 98 computers for roleplay servers.
 
 ## 📖 Guide / Руководство
 - 🇬🇧 **[Complete player & admin guide](docs/en/README.md)**
 - 🇷🇺 **[Полное руководство для игроков и админов](docs/ru/README.md)**
 
 ## Features
-- Passports, ID cards, tickets, and fines.
-- Newspapers with a full layout editor.
-- Letters with wax seals, offline mailboxes, 3D mail parcels, 12 real-world postage stamps + 16×16 stamp designer, and flying 3D Courier Drones.
-- Advanced anti-forgery mechanics (UV light, magnifier, NBT/HMAC protection).
-- Organizations, mailing lists, newspaper subscriptions, document templates, remote signature requests, and registry numbers (2.4).
-- Document readers with redstone output, temporary passes with expiry dates and zones, registry search, computer inbox, OfficeOS 98 desktop, and notice boards (2.5).
-- Border checkpoint update: Papers, Please–style shutter windows with pass-through trays, alarm beacons with siren & redstone, inspector's desks with visible 3D stamps & papers, customizable Border Guard NPCs, motorized Barrier Gates with vehicle & contraband inspection, advancements, and Clippy assistant (2.6).
-- Opt-in nostalgic OfficeOS 98 retro mode (loading/BIOS/world screens, dusk checkpoint main menu, "Checkpoint Duty" music) with a Win98-style Client Config Screen (`Mods → Config`), disabled by default (2.6.1).
+- **3.0.0 — Global Republic Bureaucracy Update**:
+  - Complete 256×256 pixel-art 3D `.obj` model & texture overhaul for every office/checkpoint block and Courier Drone.
+  - **34 real CC0 foley sound effects** (full attribution in [CREDITS-SOUNDS.md](CREDITS-SOUNDS.md)).
+  - **Checkpoint Intercom** on Shutter Windows with live status LED, visitor call bell, and optional **Simple Voice Chat studio DSP** (300–3400 Hz analog speaker bandpass + soft saturation; zero hard dependency).
+  - **Self-Service Parcel Lockers** (12 cells, PIN keypad, genuine Passport unlock, COD checkout, direct `#LockerCode` Courier Drone drop-off).
+  - **Street Press Newsstands** with live 3D front-page display, configurable currency price, vault, and unlimited op mode.
+  - **Electronic Queue System** (`Queue Ticket Kiosk` + glowing `LED Queue Display` + "Next!" call right from the Inspector's Desk).
+  - **Wall Document Frames** (3 handcrafted frame styles × 2 sizes) for diplomas, licenses, decrees, passports, and newspapers.
+  - **Unified Item Economy**: Tolls on Barrier Gates, direct fares on Ticket Gates, Visa Fees on Border Guard NPCs, and Cash on Delivery (COD) on Parcels & Parcel Lockers.
+  - **OfficeOS 98 Pro Suite**: Wanted DB (auto-enforced by Barriers, Guards, Readers, and Gates with Alarm trigger), Citizen Dossiers, Checkpoint Teletype Wire, and built-in **Minesweeper 98**.
+  - **QoL 3.0**: 1–16 batch photocopying with official red `КОПИЯ / COPY` watermark, clipboard Export/Import (`SSDOC1:` / `SSNEWS1:`), automatic local draft recovery, and multi-party `[Contract In Force]` notifications.
+- Passports, ID cards, tickets, fines, newspapers with full layout editor, wax-sealed mail, 3D Courier Drones, 12 real-world postage stamps + 16×16 designer, UV/magnifier anti-forgery security, organizations, registry numbers, Border Guard NPCs, Barrier Gates with vehicle/contraband inspection, Clippy assistant, and opt-in nostalgic OfficeOS 98 retro mode.
 
 ## Current version
-**2.6.1** — Forge 1.20.1 and NeoForge 1.21.1. Client and server must run the same MAJOR.MINOR version (`2.6.x`, so 2.6.0 and 2.6.1 are network-compatible).
+**3.0.0** — Forge 1.20.1 and NeoForge 1.21.1. Client and server must run the same MAJOR.MINOR version (`3.0.x`).
 
 ## Building
 - NeoForge: `cd neo-proj && ./gradlew build` (Java 21)
@@ -27,9 +31,11 @@ In-game documents, stamps, hand-drawn signatures, and passports with visas, bord
 This repository contains source code for both loaders:
 - `forge-proj` — Source code for Forge (1.20.1)
 - `neo-proj` — Source code for NeoForge (1.21.1)
+- `tools/modelgen` — Procedural pixel-art 3D `.obj` + 256×256 texture generator for office & checkpoint blocks
 
 ## Links
 - [CurseForge Page](https://www.curseforge.com/minecraft/mc-mods/signed-sealed)
+- [Changelog 3.0.0](CHANGELOG-3.0.0.md)
 - [Changelog 2.6.1](CHANGELOG-2.6.1.md)
 - [Changelog 2.6.0](CHANGELOG-2.6.0.md)
 - [Changelog 2.5.2](CHANGELOG-2.5.2.md)

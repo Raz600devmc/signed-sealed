@@ -25,6 +25,9 @@ public final class BlockConfigService {
                   g.filter = DocService.clean(c.text, 80, false);
                   g.mode = Math.max(0, Math.min(2, c.mode));
                   g.pulse = Math.max(1, Math.min(10, c.n));
+                  String fi = FeeUtil.cleanItem(c.feeItem);
+                  g.feeItem = fi.isEmpty() ? FeeUtil.DEFAULT_ITEM : fi;
+                  g.feeCount = Math.max(0, Math.min(64, c.feeCount));
                } else if (be instanceof TerminalBE t) {
                   t.network = DocService.clean(c.text, 40, false);
                }

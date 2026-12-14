@@ -131,6 +131,9 @@ public final class DeskScreen extends UiScreen {
          ClientOffice.req("desk_verdict", req);
       }).danger().enabled(hasStampableTop);
 
+      // Electronic Queue "Next!" call button right below the verdict stamps!
+      this.button("🔔 " + L.t("Следующий! (Очередь)"), rx, vy, colW, 20, () -> ClientOffice.req("desk_next_queue", this.baseTag())).primary();
+
       // Right column: up to 6 paper slots (spaced at 19px -> ends at y0 + 152, clear of owner strip!)
       int py = this.y0 + 38;
       for (int i = 0; i < papers.size() && i < 6; i++) {

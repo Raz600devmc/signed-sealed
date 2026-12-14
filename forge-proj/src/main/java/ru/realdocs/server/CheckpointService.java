@@ -30,6 +30,10 @@ public final class CheckpointService {
    // 1. BORDER SHUTTER WINDOW (Papers, Please style)
    // --------------------------------------------------------------------------
    public static void useShutter(ServerPlayer sp, BlockPos pos) {
+      useShutter(sp, pos, null);
+   }
+
+   public static void useShutter(ServerPlayer sp, BlockPos pos, net.minecraft.world.phys.BlockHitResult hit) {
       if (!(sp.level().getBlockEntity(pos) instanceof ShutterBE be)) {
          return;
       }
@@ -39,6 +43,41 @@ public final class CheckpointService {
       }
       boolean open = state.getValue(ShutterWindowBlock.OPEN);
       ItemStack held = sp.getMainHandItem();
+
+      // Clicking the right-hand intercom pillar (speaker grille / red call button)
+      if (ShutterWindowBlock.isIntercomHit(state, pos, hit)) {
+         if (be.canUse(sp)) {
+            be.intercom = !be.intercom;
+            be.sync();
+            sp.level().playSound(
+               null, pos,
+               (SoundEvent)(be.intercom ? ModSounds.INTERCOM_ON.get() : ModSounds.INTERCOM_OFF.get()),
+               SoundSource.BLOCKS, 0.85F, 1.0F
+            );
+            sp.displayClientMessage(
+               L.c(be.intercom ? L.k("Интерком ВКЛ — голос передаётся через динамик КПП.") : L.k("Интерком ВЫКЛ.")).withStyle(be.intercom ? ChatFormatting.GREEN : ChatFormatting.YELLOW),
+               true
+            );
+         } else {
+            long now = sp.level().getGameTime();
+            if (now - be.lastBellTick >= 30L) {
+               be.lastBellTick = now;
+               sp.level().playSound(null, pos, (SoundEvent)ModSounds.INTERCOM_BELL.get(), SoundSource.BLOCKS, 0.9F, 1.0F);
+               sp.displayClientMessage(L.c(L.k("Вызов интеркома отправлен инспектору.")).withStyle(ChatFormatting.AQUA), true);
+               if (sp.level() instanceof ServerLevel sl) {
+                  for (ServerPlayer p : sl.players()) {
+                     if (p != sp && p.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) <= 64.0) {
+                        p.displayClientMessage(
+                           L.c("🔔 " + L.k("[Интерком КПП] ") + sp.getGameProfile().getName() + L.k(" вызывает к окну!")).withStyle(ChatFormatting.GOLD),
+                           true
+                        );
+                     }
+                  }
+               }
+            }
+         }
+         return;
+      }
 
       // Sneak + right-click (empty hand): toggle shutter open/closed (owner/allowed)
       if (sp.isSecondaryUseActive() && held.isEmpty()) {
@@ -52,12 +91,12 @@ public final class CheckpointService {
       }
 
       if (!open) {
-         // Closed shutter: owner/members can open with empty hand, visitors see closed notice
+         // Closed shutter: owner/members can open with empty hand, visitors see hint about intercom button
          if (held.isEmpty() && be.canUse(sp)) {
             ShutterWindowBlock.setOpen(sp.level(), pos, state, true);
             sp.displayClientMessage(L.c(L.k("Ставня открыта.")).withStyle(ChatFormatting.GREEN), true);
          } else {
-            sp.displayClientMessage(L.c(L.k("Окно закрыто.")).withStyle(ChatFormatting.RED), true);
+            sp.displayClientMessage(L.c(L.k("Окно закрыто. Нажмите красную кнопку интеркома справа для вызова.")).withStyle(ChatFormatting.RED), true);
          }
          return;
       }
@@ -290,6 +329,10 @@ public final class CheckpointService {
                DocService.err(sp, L.k("Положите документ или паспорт на стол, чтобы проштамповать его."));
             }
             sendDesk(sp, d);
+            break;
+         }
+         case "desk_next_queue": {
+            QueueService.callNextFromDesk(sp, d.getBlockPos(), d.label.isBlank() ? "01" : d.label);
             break;
          }
          case "desk_save": {

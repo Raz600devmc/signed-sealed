@@ -19,7 +19,7 @@ import ru.realdocs.server.MailService;
 @Mod("signedsealed")
 public class RealDocs {
    public static final String MODID = "signedsealed";
-   public static final String VERSION = "2.6.1";
+   public static final String VERSION = "3.0.0";
    public static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, "signedsealed");
    public static final RegistryObject<CreativeModeTab> TAB = TABS.register(
       "main",
@@ -51,6 +51,11 @@ public class RealDocs {
                output.accept((ItemLike)ModBlocks.INSPECTOR_DESK_ITEM.get());
                output.accept((ItemLike)ModBlocks.BARRIER_GATE_ITEM.get());
                output.accept((ItemLike)ModItems.BORDER_GUARD.get());
+               output.accept((ItemLike)ModBlocks.PARCEL_LOCKER_ITEM.get());
+               output.accept((ItemLike)ModBlocks.NEWSSTAND_ITEM.get());
+               output.accept((ItemLike)ModBlocks.QUEUE_TERMINAL_ITEM.get());
+               output.accept((ItemLike)ModBlocks.QUEUE_DISPLAY_ITEM.get());
+               output.accept((ItemLike)ModItems.DOC_FRAME.get());
             })
             .build()
    );

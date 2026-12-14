@@ -18,6 +18,16 @@ public final class ModSounds {
    public static final DeferredHolder<SoundEvent, SoundEvent> CLICK = reg("click");
    public static final DeferredHolder<SoundEvent, SoundEvent> ALARM = reg("alarm");
    public static final DeferredHolder<SoundEvent, SoundEvent> SHUTTER = reg("shutter");
+   public static final DeferredHolder<SoundEvent, SoundEvent> BARRIER = reg("barrier");
+   public static final DeferredHolder<SoundEvent, SoundEvent> READER_OK = reg("reader_ok");
+   public static final DeferredHolder<SoundEvent, SoundEvent> READER_DENY = reg("reader_deny");
+   public static final DeferredHolder<SoundEvent, SoundEvent> TURNSTILE = reg("turnstile");
+   public static final DeferredHolder<SoundEvent, SoundEvent> LOCKER = reg("locker");
+   public static final DeferredHolder<SoundEvent, SoundEvent> DRONE_HUM = reg("drone_hum");
+   public static final DeferredHolder<SoundEvent, SoundEvent> INTERCOM_ON = reg("intercom_on");
+   public static final DeferredHolder<SoundEvent, SoundEvent> INTERCOM_OFF = reg("intercom_off");
+   public static final DeferredHolder<SoundEvent, SoundEvent> INTERCOM_BELL = reg("intercom_bell");
+   public static final DeferredHolder<SoundEvent, SoundEvent> CASH = reg("cash");
    public static final DeferredHolder<SoundEvent, SoundEvent> MUSIC_CHECKPOINT = reg("music.checkpoint_duty");
 
    private ModSounds() {

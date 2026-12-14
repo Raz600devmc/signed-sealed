@@ -67,6 +67,9 @@ public class BorderGuardEntity extends Mob {
    public int denyAction = 1;
    public boolean alarmOnForge = true;
    public int pulse = 5;
+   public String feeItem = "minecraft:emerald";
+   public int feeCount = 0;
+   public int vaultCount = 0;
 
    public int passes;
    public final List<String> log = new ArrayList<>();
@@ -270,6 +273,9 @@ public class BorderGuardEntity extends Mob {
       t.putInt("DenyAction", this.denyAction);
       t.putBoolean("AlarmOnForge", this.alarmOnForge);
       t.putInt("Pulse", this.pulse);
+      t.putString("FeeItem", this.feeItem);
+      t.putInt("FeeCnt", this.feeCount);
+      t.putInt("Vault", this.vaultCount);
       t.putInt("Passes", this.passes);
       ListTag l = new ListTag();
       for (String s : this.log) {
@@ -310,6 +316,9 @@ public class BorderGuardEntity extends Mob {
       this.denyAction = t.contains("DenyAction") ? Math.max(0, Math.min(2, t.getInt("DenyAction"))) : 1;
       this.alarmOnForge = !t.contains("AlarmOnForge") || t.getBoolean("AlarmOnForge");
       this.pulse = t.contains("Pulse") ? Math.max(1, Math.min(30, t.getInt("Pulse"))) : 5;
+      this.feeItem = t.contains("FeeItem") ? t.getString("FeeItem") : "minecraft:emerald";
+      this.feeCount = Math.max(0, t.getInt("FeeCnt"));
+      this.vaultCount = Math.max(0, t.getInt("Vault"));
       this.passes = t.getInt("Passes");
       this.log.clear();
       ListTag l = t.getList("Log", 8);

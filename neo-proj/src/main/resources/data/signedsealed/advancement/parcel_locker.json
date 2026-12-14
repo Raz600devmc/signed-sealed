@@ -1,0 +1,32 @@
+{
+  "display": {
+    "icon": {
+      "id": "signedsealed:parcel_locker"
+    },
+    "title": {
+      "translate": "advancement.signedsealed.parcel_locker.title"
+    },
+    "description": {
+      "translate": "advancement.signedsealed.parcel_locker.desc"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "signedsealed:parcel_sent",
+  "criteria": {
+    "has_item": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "signedsealed:parcel_locker"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

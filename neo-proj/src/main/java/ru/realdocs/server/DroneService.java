@@ -149,32 +149,57 @@ public final class DroneService {
                sp.displayClientMessage(L.c(L.k("Укажите получателя")).withStyle(ChatFormatting.RED), true);
                return;
             }
-            String[] found = BureauService.findPlayer(sp.server, target);
-            if (found == null) {
-               sp.displayClientMessage(L.c(L.k("Игрок не найден: ") + target).withStyle(ChatFormatting.RED), true);
-               return;
+            if (target.startsWith("#")) {
+               if (ParcelLockerService.findByCode(sl, target) == null) {
+                  sp.displayClientMessage(L.c(L.k("Почтомат не найден (или чанк выгружен): ") + target).withStyle(ChatFormatting.RED), true);
+                  return;
+               }
+               drone.setTargetName(target);
+            } else {
+               String[] found = BureauService.findPlayer(sp.server, target);
+               if (found == null) {
+                  sp.displayClientMessage(L.c(L.k("Игрок не найден: ") + target).withStyle(ChatFormatting.RED), true);
+                  return;
+               }
+               drone.setTargetName(found[1]);
             }
-            drone.setTargetName(found[1]);
             drone.ownerUuid = sp.getStringUUID();
             drone.ownerName = sp.getGameProfile().getName();
             drone.homePos = drone.blockPosition();
             drone.flightTicks = 0;
             drone.setDroneState(CourierDroneEntity.STATE_LAUNCH);
-            sl.playSound(null, drone.blockPosition(), SoundEvents.FIREWORK_ROCKET_LAUNCH, SoundSource.NEUTRAL, 0.55F, 1.5F);
-            sp.displayClientMessage(L.c(L.k("Курьер-дрон вылетел к игроку ") + drone.getTargetName() + "!").withStyle(ChatFormatting.AQUA), true);
+            sl.playSound(null, drone.blockPosition(), (net.minecraft.sounds.SoundEvent)ru.realdocs.ModSounds.DRONE_HUM.get(), SoundSource.NEUTRAL, 0.75F, 1.15F);
+            sp.displayClientMessage(L.c(L.k("Курьер-дрон вылетел: ") + drone.getTargetName() + "!").withStyle(ChatFormatting.AQUA), true);
             break;
          }
       }
    }
 
    public static void onLaunchFinished(ServerLevel sl, CourierDroneEntity drone) {
-      ServerPlayer target = sl.getServer().getPlayerList().getPlayerByName(drone.getTargetName());
+      String tgt = drone.getTargetName();
+      if (tgt.startsWith("#")) {
+         ru.realdocs.blockentity.ParcelLockerBE locker = ParcelLockerService.findByCode(sl, tgt);
+         if (locker != null && !drone.getCargo().isEmpty()) {
+            String rec = extractRecipient(drone.getCargo());
+            if (ParcelLockerService.deliverFromDrone(sl, locker, drone.getCargo(), rec, drone.ownerUuid, drone.ownerName)) {
+               drone.setCargo(ItemStack.EMPTY);
+            } else {
+               ServerPlayer sender = BureauService.online(sl.getServer(), drone.ownerUuid);
+               if (sender != null) {
+                  sender.sendSystemMessage(L.c("✈ " + L.k("Все ячейки почтомата заняты: ") + tgt).withStyle(ChatFormatting.RED));
+               }
+            }
+         }
+         finishReturn(sl, drone);
+         return;
+      }
+      ServerPlayer target = sl.getServer().getPlayerList().getPlayerByName(tgt);
       if (target != null && target.level() == sl) {
          // Arrive cleanly 9 blocks above recipient
          drone.setPos(target.getX(), target.getY() + 9.0, target.getZ());
          drone.flightTicks = 0;
          drone.setDroneState(CourierDroneEntity.STATE_DELIVER);
-         sl.playSound(null, target.blockPosition(), SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.65F, 1.3F);
+         sl.playSound(null, target.blockPosition(), (net.minecraft.sounds.SoundEvent)ru.realdocs.ModSounds.DRONE_HUM.get(), SoundSource.PLAYERS, 0.65F, 1.1F);
          target.displayClientMessage(L.c(L.k("✈ К вам подлетает курьер-дрон от ") + drone.ownerName + "!").withStyle(ChatFormatting.AQUA), true);
       } else {
          deliverOfflineFallback(sl, drone);

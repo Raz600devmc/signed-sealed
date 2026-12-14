@@ -324,6 +324,32 @@ public final class DocumentScreen extends ViewerScreen {
          }
          this.footY = this.formY + this.formH - 10 - 20 - 24;
          int half = (w - 6) / 2;
+         boolean hasAuto = ru.realdocs.client.DraftAutoSave.has("doc_draft");
+         if (hasAuto) {
+            this.button("↺ " + L.t("Восстановить черновик"), x, this.footY - 22, w, 18, () -> {
+               CompoundTag saved = ru.realdocs.client.DraftAutoSave.load("doc_draft");
+               if (saved != null) {
+                  DocModel m = NbtCodec.readDoc(saved);
+                  this.template = m.template;
+                  this.vNumber = m.number;
+                  this.vOrg = m.org;
+                  this.vPosition = m.position;
+                  this.vSubject = m.subject;
+                  this.vBody = m.body;
+                  this.templateId = m.templateId;
+                  this.templateDesign = m.design;
+                  this.vRefs = DocModel.refsText(m.refs);
+                  this.vSup = DocModel.refsText(m.supersedes);
+                  this.vExp = m.expires;
+                  this.vHolder = m.holder;
+                  this.vZones = m.zones;
+                  this.vPub = m.pub;
+                  this.dirtyDraft = true;
+                  this.ok(L.t("Черновик восстановлен из автосохранения."));
+                  this.rebuildWidgets();
+               }
+            }).ghost();
+         }
          this.button(L.t("Подписать и выпустить"), x, this.footY, w, this::openSign).primary();
          this.button(L.t("Сохранить черновик"), x, this.footY + 24, half, this::saveDraft);
          this.button(L.t("Закрыть"), x + half + 6, this.footY + 24, w - half - 6, this::onClose).ghost();
@@ -410,8 +436,10 @@ public final class DocumentScreen extends ViewerScreen {
    }
 
    private void saveDraft() {
-      Net.sendToServer(new Packets.SaveDoc(this.hand, false, this.current(), new int[0]));
+      DocModel d = this.current();
+      Net.sendToServer(new Packets.SaveDoc(this.hand, false, d, new int[0]));
       this.dirtyDraft = false;
+      ru.realdocs.client.DraftAutoSave.clear("doc_draft");
       this.ok(L.t("Черновик сохранён"));
    }
 
@@ -423,6 +451,7 @@ public final class DocumentScreen extends ViewerScreen {
          this.error(L.t("Текст не помещается на страницу — сократите его."));
       } else {
          this.minecraft.setScreen(new SignatureScreen(this, false, "", L.t("Выпустить"), (pos, sig) -> {
+            ru.realdocs.client.DraftAutoSave.clear("doc_draft");
             Net.sendToServer(new Packets.SaveDoc(this.hand, true, d, sig));
             this.minecraft.setScreen(null);
          }));
@@ -443,7 +472,9 @@ public final class DocumentScreen extends ViewerScreen {
 
    public void onClose() {
       if (this.editing && this.dirtyDraft) {
-         Net.sendToServer(new Packets.SaveDoc(this.hand, false, this.current(), new int[0]));
+         DocModel d = this.current();
+         ru.realdocs.client.DraftAutoSave.save("doc_draft", NbtCodec.writeDoc(d));
+         Net.sendToServer(new Packets.SaveDoc(this.hand, false, d, new int[0]));
       }
 
       super.onClose();

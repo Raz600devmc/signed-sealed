@@ -262,6 +262,13 @@ public final class SignService {
          ItemStack original = Plat.loadStack(r.item, server.overworld());
          DocModel d = NbtCodec.readDoc(original);
          List<String> signed = new ArrayList<>();
+         boolean allSigned = !r.states.isEmpty();
+         for (int stVal : r.states.values()) {
+            if (stVal != OfficeData.SignRequest.SIGNED) {
+               allSigned = false;
+               break;
+            }
+         }
 
          for (Entry<String, Integer> e : r.states.entrySet()) {
             if (e.getValue() == OfficeData.SignRequest.SIGNED) {
@@ -271,13 +278,17 @@ public final class SignService {
                c.copy = true;
                NbtCodec.writeDoc(copy, c);
                BureauService.deliver(server, e.getKey(), copy, L.k("Канцелярия"));
-               BureauService.tell(server, e.getKey(), L.k("Все ответили по документу «") + r.title + L.k("». Вам выдана заверенная копия."));
+               BureauService.tell(server, e.getKey(),
+                  (allSigned ? L.k("[Контракт вступил в силу] ") : "")
+                  + L.k("Все ответили по документу «") + r.title + L.k("». Вам выдана заверенная копия."));
             }
          }
 
          BureauService.deliver(server, r.fromUuid, original, L.k("Канцелярия"));
          String who = signed.isEmpty() ? L.k("никто не подписал") : L.k("подписали: ") + String.join(", ", signed);
-         BureauService.tell(server, r.fromUuid, L.k("Документ вернулся к вам: ") + r.title + " (" + who + ").");
+         BureauService.tell(server, r.fromUuid,
+            (allSigned ? L.k("[Контракт вступил в силу] ") : "")
+            + L.k("Документ вернулся к вам: ") + r.title + " (" + who + ").");
       }
    }
 

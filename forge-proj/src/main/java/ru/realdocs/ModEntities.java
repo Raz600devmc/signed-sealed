@@ -39,6 +39,23 @@ public final class ModEntities {
    public static final RegistryObject<BlockEntityType<ru.realdocs.blockentity.BarrierGateBE>> BARRIER_GATE = BLOCK_ENTITIES.register(
       "barrier_gate", () -> BlockEntityType.Builder.of(ru.realdocs.blockentity.BarrierGateBE::new, new Block[]{ModBlocks.BARRIER_GATE.get()}).build(null)
    );
+   public static final RegistryObject<BlockEntityType<ru.realdocs.blockentity.ParcelLockerBE>> PARCEL_LOCKER = BLOCK_ENTITIES.register(
+      "parcel_locker", () -> BlockEntityType.Builder.of(ru.realdocs.blockentity.ParcelLockerBE::new, new Block[]{ModBlocks.PARCEL_LOCKER.get()}).build(null)
+   );
+   public static final RegistryObject<BlockEntityType<ru.realdocs.blockentity.NewsstandBE>> NEWSSTAND = BLOCK_ENTITIES.register(
+      "newsstand", () -> BlockEntityType.Builder.of(ru.realdocs.blockentity.NewsstandBE::new, new Block[]{ModBlocks.NEWSSTAND.get()}).build(null)
+   );
+   public static final RegistryObject<BlockEntityType<ru.realdocs.blockentity.QueueDisplayBE>> QUEUE_DISPLAY = BLOCK_ENTITIES.register(
+      "queue_display", () -> BlockEntityType.Builder.of(ru.realdocs.blockentity.QueueDisplayBE::new, new Block[]{ModBlocks.QUEUE_DISPLAY.get(), ModBlocks.QUEUE_TERMINAL.get()}).build(null)
+   );
+   public static final RegistryObject<EntityType<ru.realdocs.entity.DocFrameEntity>> DOC_FRAME = ENTITIES.register(
+      "doc_frame",
+      () -> EntityType.Builder.<ru.realdocs.entity.DocFrameEntity>of(ru.realdocs.entity.DocFrameEntity::new, MobCategory.MISC)
+            .sized(0.5F, 0.5F)
+            .clientTrackingRange(10)
+            .updateInterval(20)
+            .build("doc_frame")
+   );
    public static final RegistryObject<EntityType<ru.realdocs.entity.CourierDroneEntity>> COURIER_DRONE = ENTITIES.register(
       "courier_drone",
       () -> EntityType.Builder.<ru.realdocs.entity.CourierDroneEntity>of(ru.realdocs.entity.CourierDroneEntity::new, MobCategory.MISC)

@@ -21,11 +21,11 @@
 3. [Signatures](03-signatures.md) — drawing a signature, several signers, signature requests
 4. [Stamps](04-stamps.md) — designer, approval, handing out, placing, sealing wax
 5. [Passports, ID cards, tickets, fines](05-passports.md) — country templates, photo, issuing
-6. [Mail](06-mail.md) — envelopes, parcels, postage stamps, courier drones, wax seals, mailboxes, mailing lists
-7. [Newspapers, leaflets, posters, notice boards](07-newspapers.md)
-8. [Office](08-office.md) — printer, shredder, folders, archive shelves, filing cabinets, scanner, OfficeOS 98 computer, Clippy & retro settings
-9. [Organizations and document templates](09-organizations.md)
-10. [Access control & border checkpoints](10-access.md) — ticket gates, document readers, shutter windows, alarms, inspector's desk, Border Guard NPC, barrier gate with vehicle inspection
+6. [Mail](06-mail.md) — envelopes, COD parcels, 12-cell Parcel Lockers, postage stamps, Courier Drones (`#LockerCode`), wax seals, mailboxes, mailing lists
+7. [Newspapers, leaflets, posters, Press Newsstand, notice boards](07-newspapers.md)
+8. [Office](08-office.md) — batch printer, shredder, Wall Document Frames, folders, archive shelves, filing cabinets, scanner, OfficeOS 98 Pro (Wanted DB, Citizen Dossiers, Checkpoint Wire, Minesweeper 98), Clippy & retro settings
+9. [Organizations and document templates](09-organizations.md) — clipboard Export/Import (`SSDOC1` / `SSNEWS1`), AutoSave draft recovery
+10. [Access control, queues & border checkpoints](10-access.md) — ticket gates & direct fares, document readers, shutter window Intercom (+ optional Simple Voice Chat DSP), electronic queue kiosk & LED display, alarms, inspector's desk, Border Guard NPC (visa fees), toll barrier gate with vehicle inspection & Wanted DB auto-enforcement
 11. [Verification and forgery](11-forgery.md) — inspection, UV light, magnifier, forgery kit
 12. [Administration](12-admin.md) — admin panel, permissions, backups
 13. [Recipes and FAQ](13-faq.md)

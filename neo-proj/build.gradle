@@ -3,11 +3,19 @@ plugins {
     id 'net.neoforged.moddev' version '2.0.148'
 }
 
-version = '2.6.1'
+version = '3.0.0'
 group = 'ru.realdocs'
 base { archivesName = 'signed-and-sealed-neoforge-1.21.1' }
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+repositories {
+    maven { url = 'https://maven.maxhenkel.de/repository/public' }
+}
+
+dependencies {
+    compileOnly 'de.maxhenkel.voicechat:voicechat-api:2.5.27'
+}
 
 neoForge {
     version = '21.1.265'

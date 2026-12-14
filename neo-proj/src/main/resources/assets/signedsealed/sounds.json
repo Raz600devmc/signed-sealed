@@ -72,6 +72,66 @@
     ],
     "subtitle": "subtitles.signedsealed.shutter"
   },
+  "barrier": {
+    "sounds": [
+      "signedsealed:barrier"
+    ],
+    "subtitle": "subtitles.signedsealed.barrier"
+  },
+  "reader_ok": {
+    "sounds": [
+      "signedsealed:reader_ok"
+    ],
+    "subtitle": "subtitles.signedsealed.reader_ok"
+  },
+  "reader_deny": {
+    "sounds": [
+      "signedsealed:reader_deny"
+    ],
+    "subtitle": "subtitles.signedsealed.reader_deny"
+  },
+  "turnstile": {
+    "sounds": [
+      "signedsealed:turnstile"
+    ],
+    "subtitle": "subtitles.signedsealed.turnstile"
+  },
+  "locker": {
+    "sounds": [
+      "signedsealed:locker"
+    ],
+    "subtitle": "subtitles.signedsealed.locker"
+  },
+  "drone_hum": {
+    "sounds": [
+      "signedsealed:drone_hum"
+    ],
+    "subtitle": "subtitles.signedsealed.drone_hum"
+  },
+  "intercom_on": {
+    "sounds": [
+      "signedsealed:intercom_on"
+    ],
+    "subtitle": "subtitles.signedsealed.intercom"
+  },
+  "intercom_off": {
+    "sounds": [
+      "signedsealed:intercom_off"
+    ],
+    "subtitle": "subtitles.signedsealed.intercom"
+  },
+  "intercom_bell": {
+    "sounds": [
+      "signedsealed:intercom_bell"
+    ],
+    "subtitle": "subtitles.signedsealed.intercom_bell"
+  },
+  "cash": {
+    "sounds": [
+      "signedsealed:cash"
+    ],
+    "subtitle": "subtitles.signedsealed.cash"
+  },
   "music.checkpoint_duty": {
     "sounds": [
       {

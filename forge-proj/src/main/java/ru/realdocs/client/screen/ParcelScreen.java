@@ -24,6 +24,8 @@ public final class ParcelScreen extends UiScreen {
    private String to;
    private String note;
    private int wax;
+   private String codItem = "minecraft:emerald";
+   private int codCnt = 0;
    private boolean draftEdited;
    private int invScroll;
    private int x0;
@@ -60,6 +62,8 @@ public final class ParcelScreen extends UiScreen {
          this.to = t.getString("To");
          this.note = t.getString("Note");
          this.wax = t.getInt("Wax");
+         this.codItem = t.contains("CodItem") ? t.getString("CodItem") : "minecraft:emerald";
+         this.codCnt = t.getInt("CodCnt");
          this.draftEdited = false;
       }
 
@@ -168,7 +172,7 @@ public final class ParcelScreen extends UiScreen {
             });
          }
 
-         // Wax color picker
+         // Wax color picker + COD price controls
          int wy = this.y0 + this.h0 - 58;
          for (int i = 0; i < MailModel.WAX_RGB.length; i++) {
             int wi = i;
@@ -178,6 +182,21 @@ public final class ParcelScreen extends UiScreen {
                this.rebuildWidgets();
             }).selected(this.wax == i);
          }
+         int codY = this.y0 + this.h0 - 90;
+         this.field(lx, codY, colW - 76, "minecraft:emerald", this.codItem, 64, s -> {
+            this.codItem = s;
+            this.draftEdited = true;
+         });
+         this.button("−", lx + colW - 72, codY, 20, 18, () -> {
+            this.codCnt = Math.max(0, this.codCnt - 1);
+            this.draftEdited = true;
+            this.rebuildWidgets();
+         });
+         this.button("+", lx + colW - 20, codY, 20, 18, () -> {
+            this.codCnt = Math.min(256, this.codCnt + 1);
+            this.draftEdited = true;
+            this.rebuildWidgets();
+         });
 
          int by = this.y0 + this.h0 - 28;
          this.button(L.t("Запечатать сургучом"), lx, by, 142, 20, () -> {
@@ -186,6 +205,8 @@ public final class ParcelScreen extends UiScreen {
             req.putString("To", this.to);
             req.putString("Note", this.note);
             req.putInt("Wax", this.wax);
+            req.putString("CodItem", this.codItem);
+            req.putInt("CodCnt", this.codCnt);
             ClientOffice.req("parcel_seal", req);
          }).primary();
 
@@ -195,11 +216,17 @@ public final class ParcelScreen extends UiScreen {
             req.putString("To", this.to);
             req.putString("Note", this.note);
             req.putInt("Wax", this.wax);
+            req.putString("CodItem", this.codItem);
+            req.putInt("CodCnt", this.codCnt);
             ClientOffice.req("parcel_save", req);
          });
       } else if (state == ParcelItem.SEALED) {
          int by = this.y0 + this.h0 - 28;
-         this.button(L.t("Вскрыть пломбу и забрать вещи"), lx, by, 210, 20, () -> {
+         boolean needCod = this.data.getInt("CodCnt") > 0 && !this.data.getBoolean("IsSender");
+         String unsealLbl = needCod
+            ? L.t("Оплатить ") + this.data.getString("CodText") + L.t(" и вскрыть")
+            : L.t("Вскрыть пломбу и забрать вещи");
+         this.button(unsealLbl, lx, by, 250, 20, () -> {
             ClientOffice.req("parcel_unseal", this.base());
          }).primary();
       }
@@ -325,12 +352,14 @@ public final class ParcelScreen extends UiScreen {
          Ui.section(g, this.font, L.t("В коробке (") + packed.size() + "/" + this.data.getInt("MaxSlots") + ")", lx, this.y0 + 66, colW);
          Ui.section(g, this.font, L.t("Инвентарь (нажмите +)"), rx, this.y0 + 66, colW);
 
-         int barY = Math.max(this.y0 + 196, this.y0 + this.h0 - 94);
+         int barY = Math.max(this.y0 + 188, this.y0 + this.h0 - 118);
          g.drawString(this.font, L.t("Вес посылки: ") + wCur + " / " + wMax, lx, barY, -3555408, false);
-         g.fill(lx, barY + 12, lx + colW, barY + 18, 0xFF1A1816);
+         g.fill(lx, barY + 11, lx + colW, barY + 16, 0xFF1A1816);
          int fillW = (int)((long)colW * Math.min(wCur, wMax) / wMax);
          int barCol = wCur > wMax * 3 / 4 ? -868018 : -10628481;
-         g.fill(lx, barY + 12, lx + fillW, barY + 18, barCol);
+         g.fill(lx, barY + 11, lx + fillW, barY + 16, barCol);
+         g.drawString(this.font, L.t("Наложенный платёж (COD, 0 = нет):"), lx, this.y0 + this.h0 - 101, -3555408, false);
+         g.drawCenteredString(this.font, String.valueOf(this.codCnt), lx + colW - 36, this.y0 + this.h0 - 85, 0xFFFFD666);
 
          if (packed.isEmpty()) {
             g.drawString(this.font, L.t("Коробка пуста."), lx + 2, this.y0 + 86, -6253953, false);
@@ -383,7 +412,11 @@ public final class ParcelScreen extends UiScreen {
          if (!noteStr.isEmpty()) {
             y += 4;
             g.drawString(this.font, L.t("Опись: ") + "«" + noteStr + "»", lx, y, -1183755, false);
-            y += 16;
+            y += 14;
+         }
+         if (this.data.getInt("CodCnt") > 0) {
+            g.drawString(this.font, "💰 " + L.t("Наложенный платёж (COD): ") + this.data.getString("CodText"), lx, y, 0xFFFFC840, false);
+            y += 14;
          }
 
          y = Math.max(y + 8, this.y0 + 184);

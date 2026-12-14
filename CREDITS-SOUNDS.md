@@ -28,5 +28,15 @@ All in-game sound effects in `assets/signedsealed/sounds/*.ogg` are edited from 
 | `shutter.ogg` | `signedsealed:shutter` | *Van/shop Shutter.wav* | darranambler | CC0 1.0 | https://freesound.org/people/darranambler/sounds/350641/ |
 | `shutter2.ogg` | `signedsealed:shutter` | *Rolling shutters down* | Areti18 | CC0 1.0 | https://freesound.org/people/Areti18/sounds/394951/ |
 | `alarm.ogg` | `signedsealed:alarm` | *Factory Warning Buzzer* (from *22 Ton Bridge Crane*) | qubodup / AstraPLa | CC0 1.0 | https://freesound.org/people/qubodup/sounds/832414/ |
+| `barrier.ogg` | `signedsealed:barrier` | *electric gate open.wav* | gecop | CC0 1.0 | https://freesound.org/people/gecop/sounds/545024/ |
+| `reader_ok.ogg` | `signedsealed:reader_ok` | *Barcode Scanner Beep* | Qvantor | CC0 1.0 | https://freesound.org/people/Qvantor/sounds/883510/ |
+| `reader_deny.ogg` | `signedsealed:reader_deny` | *Card Reject Alarm.wav* | PerMagnusLindborg | CC0 1.0 | https://freesound.org/people/PerMagnusLindborg/sounds/324248/ |
+| `turnstile.ogg` | `signedsealed:turnstile` | *3 Turnstile beep.wav* | 15FPanska_Hecl_Filip | CC0 1.0 | https://freesound.org/people/15FPanska_Hecl_Filip/sounds/461153/ |
+| `locker.ogg` | `signedsealed:locker` | *jp_circuitbox_locked01.flac* | JPolito | CC0 1.0 | https://freesound.org/people/JPolito/sounds/391724/ |
+| `drone_hum.ogg` | `signedsealed:drone_hum` | *Parrot AR.Drone 2.0 indoors.mp3* | finiteresource | CC0 1.0 | https://freesound.org/people/finiteresource/sounds/246351/ |
+| `intercom_on.ogg` | `signedsealed:intercom_on` | *Walkie_Talkie_Static.aif* | crcavol | CC0 1.0 | https://freesound.org/people/crcavol/sounds/154654/ |
+| `intercom_off.ogg` | `signedsealed:intercom_off` | *Walkie_Talkie_Static.aif* | crcavol | CC0 1.0 | https://freesound.org/people/crcavol/sounds/154654/ |
+| `intercom_bell.ogg` | `signedsealed:intercom_bell` | *Service Bell Ding* | Qvantor | CC0 1.0 | https://freesound.org/people/Qvantor/sounds/879808/ |
+| `cash.ogg` | `signedsealed:cash` | *Coin on coins_10.wav* | deleted_user_2104797 | CC0 1.0 | https://freesound.org/people/deleted_user_2104797/sounds/349282/ |
 
 Although CC0 1.0 does not legally require attribution, we gratefully credit all creators above for sharing their real-world recordings with the public domain.

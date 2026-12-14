@@ -1,0 +1,32 @@
+{
+  "display": {
+    "icon": {
+      "item": "signedsealed:doc_frame"
+    },
+    "title": {
+      "translate": "advancement.signedsealed.doc_frame.title"
+    },
+    "description": {
+      "translate": "advancement.signedsealed.doc_frame.desc"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "signedsealed:first_doc",
+  "criteria": {
+    "has_item": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "signedsealed:doc_frame"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "signedsealed:block/queue_display"
+    },
+    "facing=east": {
+      "model": "signedsealed:block/queue_display",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "signedsealed:block/queue_display",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "signedsealed:block/queue_display",
+      "y": 270
+    }
+  }
+}

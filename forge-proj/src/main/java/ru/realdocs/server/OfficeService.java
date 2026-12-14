@@ -117,25 +117,30 @@ public final class OfficeService {
                PaperService.printRun(sp, count);
             } else if (templateId.isEmpty()) {
                ItemStack held = sp.getMainHandItem();
+               int copies = Math.max(1, Math.min(MAX_PRINT, count));
                if (!(held.getItem() instanceof DocumentItem)) {
                   DocService.err(sp, L.k("Возьмите документ в основную руку, чтобы снять копию."));
                } else {
                   DocModel d = NbtCodec.readDoc(held);
                   if (!d.issued) {
                      DocService.err(sp, L.k("Копию можно снять только с выпущенного документа."));
-                  } else if (!free && count(sp, Items.PAPER) < 1) {
-                     DocService.err(sp, L.k("Нужен лист бумаги в инвентаре."));
+                  } else if (!free && count(sp, Items.PAPER) < copies) {
+                     DocService.err(sp, L.k("Нужно листов бумаги: ") + copies + ".");
                   } else {
                      if (!free) {
-                        take(sp, Items.PAPER, 1);
+                        take(sp, Items.PAPER, copies);
                      }
 
                      d.copy = true;
-                     ItemStack out = new ItemStack((ItemLike)ModItems.DOCUMENT.get());
-                     NbtCodec.writeDoc(out, d);
-                     give(sp, out);
+                     for (int i = 0; i < copies; i++) {
+                        ItemStack out = new ItemStack((ItemLike)ModItems.DOCUMENT.get());
+                        NbtCodec.writeDoc(out, d);
+                        give(sp, out);
+                     }
                      sp.level().playSound(null, pos, (SoundEvent)ModSounds.PRINT.get(), SoundSource.BLOCKS, 0.9F, 1.0F);
-                     DocService.ok(sp, L.k("Копия напечатана. На ней пометка «КОПИЯ»: оригиналом она не является."));
+                     DocService.ok(sp, copies == 1
+                        ? L.k("Копия напечатана. На ней пометка «КОПИЯ»: оригиналом она не является.")
+                        : L.k("Напечатано копий: ") + copies + ".");
                   }
                }
             } else {

@@ -118,6 +118,35 @@ public final class ClientOffice {
          case "barrier_cfg":
             mc.setScreen(new ru.realdocs.client.screen.BarrierConfigScreen(t));
             break;
+         case "locker":
+            if (mc.screen instanceof ru.realdocs.client.screen.ParcelLockerScreen ls && ls.isFor(t)) {
+               ls.update(t);
+            } else {
+               mc.setScreen(new ru.realdocs.client.screen.ParcelLockerScreen(t));
+            }
+            break;
+         case "newsstand":
+            if (mc.screen instanceof ru.realdocs.client.screen.NewsstandScreen ns && ns.isFor(t)) {
+               ns.update(t);
+            } else {
+               mc.setScreen(new ru.realdocs.client.screen.NewsstandScreen(t));
+            }
+            break;
+         case "wanted_data":
+            if (mc.screen instanceof ru.realdocs.client.screen.ComputerScreen cs) {
+               cs.onWanted(t);
+            }
+            break;
+         case "dossier_data":
+            if (mc.screen instanceof ru.realdocs.client.screen.ComputerScreen cs) {
+               cs.onDossier(t);
+            }
+            break;
+         case "wire_data":
+            if (mc.screen instanceof ru.realdocs.client.screen.ComputerScreen cs) {
+               cs.onWire(t);
+            }
+            break;
          case "drone":
             if (mc.screen instanceof ru.realdocs.client.screen.DroneScreen ds) {
                ds.update(t);

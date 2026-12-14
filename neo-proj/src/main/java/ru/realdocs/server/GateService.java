@@ -7,15 +7,18 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import ru.realdocs.L;
+import ru.realdocs.ModSounds;
+import ru.realdocs.block.AlarmBlock;
 import ru.realdocs.block.TicketGateBlock;
 import ru.realdocs.blockentity.GateBE;
 import ru.realdocs.data.DocStore;
 import ru.realdocs.data.NbtCodec;
+import ru.realdocs.data.OfficeData;
 import ru.realdocs.data.Tags;
 import ru.realdocs.item.PassportItem;
 import ru.realdocs.model.PassportModel;
@@ -39,7 +42,9 @@ public final class GateService {
       ItemStack held = sp.getMainHandItem();
       if (held.isEmpty() && sp.isSecondaryUseActive()) {
          if (g.isOwner(sp)) {
-            Net.sendTo(sp, new ArchivePackets.OpenConfig(new ArchivePackets.BlockConfig(pos, 0, g.label, g.filter, g.membersText(), g.mode, g.pulse, g.locked, false)));
+            Net.sendTo(sp, new ArchivePackets.OpenConfig(new ArchivePackets.BlockConfig(
+               pos, 0, g.label, g.filter, g.membersText(), g.mode, g.pulse, g.locked, false, g.feeItem, g.feeCount, g.vaultCount
+            )));
          } else {
             deny(sp, pos, L.k("Настраивать турникет может только владелец: ") + g.ownerName);
          }
@@ -52,7 +57,37 @@ public final class GateService {
          return;
       }
 
+      OfficeData.WantedEntry wanted = OfficeData.get(sp.server).wantedOf(sp.getGameProfile().getName());
+      if (wanted != null) {
+         deny(sp, pos, L.k("В РОЗЫСКЕ: ") + wanted.reason);
+         if (sp.level() instanceof ServerLevel sl) {
+            for (BlockPos ap : BlockPos.betweenClosed(pos.offset(-10, -3, -10), pos.offset(10, 3, 10))) {
+               if (sl.getBlockState(ap).getBlock() instanceof AlarmBlock) {
+                  AlarmBlock.trigger(sl, ap.immutable(), 8);
+               }
+            }
+         }
+         return;
+      }
+
       if (!(held.getItem() instanceof PassportItem)) {
+         if (FeeUtil.active(g.feeItem, g.feeCount)) {
+            if (FeeUtil.charge(sp, g.feeItem, g.feeCount)) {
+               g.vaultCount += g.feeCount;
+               g.passes++;
+               g.setChanged();
+               BlockState st = sp.level().getBlockState(pos);
+               if (st.getBlock() instanceof TicketGateBlock) {
+                  TicketGateBlock.pulse((ServerLevel)sp.level(), pos, st, g.pulse);
+               }
+               sp.level().playSound(null, pos, (SoundEvent)ModSounds.CASH.get(), SoundSource.BLOCKS, 0.85F, 1.05F);
+               sp.level().playSound(null, pos, (SoundEvent)ModSounds.TURNSTILE.get(), SoundSource.BLOCKS, 0.85F, 1.0F);
+               sp.displayClientMessage(L.c(L.k("Проход оплачен: ") + FeeUtil.format(g.feeItem, g.feeCount)).withStyle(ChatFormatting.GREEN), true);
+            } else {
+               deny(sp, pos, L.k("Приложите билет или оплатите проход: ") + FeeUtil.format(g.feeItem, g.feeCount));
+            }
+            return;
+         }
          sp.displayClientMessage(L.c(L.k("Приложите билет к валидатору.")).withStyle(ChatFormatting.YELLOW), true);
          return;
       }
@@ -112,13 +147,29 @@ public final class GateService {
 
       g.passes++;
       g.setChanged();
-      sp.level().playSound(null, pos, SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.BLOCKS, 0.8F, 1.6F);
+      sp.level().playSound(null, pos, (SoundEvent)ModSounds.TURNSTILE.get(), SoundSource.BLOCKS, 0.85F, 1.0F);
       sp.displayClientMessage(L.c(L.k("Проход разрешён") + (g.label.isEmpty() ? "" : " · " + g.label)).withStyle(ChatFormatting.GREEN), true);
    }
 
    private static void deny(ServerPlayer sp, BlockPos pos, String why) {
-      sp.level().playSound(null, pos, SoundEvents.NOTE_BLOCK_BASS.value(), SoundSource.BLOCKS, 0.9F, 0.6F);
+      sp.level().playSound(null, pos, (SoundEvent)ModSounds.READER_DENY.get(), SoundSource.BLOCKS, 0.9F, 1.0F);
       sp.displayClientMessage(L.c(why).withStyle(ChatFormatting.RED), true);
+   }
+
+   public static void collectVault(ServerPlayer sp, CompoundTag t) {
+      BlockPos pos = BlockPos.of(t.getLong("Pos"));
+      if (sp.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) > 64.0) return;
+      if (!(sp.level().getBlockEntity(pos) instanceof GateBE g) || !g.isOwner(sp)) return;
+      if (g.vaultCount <= 0) {
+         DocService.err(sp, L.k("Касса турникета пуста."));
+         return;
+      }
+      int amt = g.vaultCount;
+      g.vaultCount = 0;
+      g.setChanged();
+      FeeUtil.giveCurrency(sp, g.feeItem, amt);
+      sp.level().playSound(null, pos, (SoundEvent)ModSounds.CASH.get(), SoundSource.BLOCKS, 0.9F, 1.0F);
+      DocService.ok(sp, L.k("Получена выручка турникета: ") + FeeUtil.format(g.feeItem, amt));
    }
 
 }

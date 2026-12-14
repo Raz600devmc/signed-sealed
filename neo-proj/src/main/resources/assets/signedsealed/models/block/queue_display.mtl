@@ -1,0 +1,3 @@
+newmtl queue_display
+Kd 1.0 1.0 1.0
+map_Kd signedsealed:block/queue_display

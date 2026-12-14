@@ -71,6 +71,10 @@ public class ParcelItem extends Item {
       tips.add(L.c(L.k("Вложений: ") + slots + "/" + ParcelService.MAX_SLOTS + " · " + L.k("Вес: ") + weight + "/" + ParcelService.MAX_WEIGHT).withStyle(ChatFormatting.GRAY));
 
       if (st == SEALED) {
+         int codCnt = t.getInt("CodCnt");
+         if (codCnt > 0) {
+            tips.add(L.c("💰 " + L.k("Наложенный платёж (COD): ") + ru.realdocs.server.FeeUtil.format(t.getString("CodItem"), codCnt)).withStyle(ChatFormatting.GOLD));
+         }
          tips.add(L.c(L.k("Сургучная пломба цела (запечатал: ") + t.getString("Sealer") + ", " + t.getString("SealDate") + ")").withStyle(ChatFormatting.DARK_RED));
          tips.add(L.c(L.k("ПКМ — проверить пломбу и распаковать")).withStyle(ChatFormatting.DARK_GRAY));
       } else if (st == BROKEN) {

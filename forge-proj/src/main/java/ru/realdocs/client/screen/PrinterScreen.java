@@ -16,6 +16,7 @@ public final class PrinterScreen extends UiScreen {
    private final List<String[]> templates;
    private int sel = 0;
    private int count = 1;
+   private int copyCnt = 1;
    private int scroll;
    private int x0;
    private int y0;
@@ -40,8 +41,16 @@ public final class PrinterScreen extends UiScreen {
       int x = this.x0 + 12;
       int w = this.w0 - 24;
       int y = this.y0 + 30;
-      this.button(L.t("Снять копию с документа в руке"), x, y, w, () -> {
-         Net.sendToServer(new Packets.PrinterAction(this.pos, "", 1));
+      this.button("−", x, y, 20, 20, () -> {
+         this.copyCnt = Math.max(1, this.copyCnt - 1);
+         this.rebuildWidgets();
+      });
+      this.button("+", x + 62, y, 20, 20, () -> {
+         this.copyCnt = Math.min(16, this.copyCnt + 1);
+         this.rebuildWidgets();
+      });
+      this.button(L.t("Снять копию (×") + this.copyCnt + ")", x + 90, y, w - 90, () -> {
+         Net.sendToServer(new Packets.PrinterAction(this.pos, "", this.copyCnt));
          this.onClose();
       });
       y += 24;
@@ -114,6 +123,8 @@ public final class PrinterScreen extends UiScreen {
          }
       }
 
+      String cc = String.valueOf(this.copyCnt);
+      g.drawString(this.font, cc, x + 41 - this.font.width(cc) / 2, this.y0 + 36, -1183755, false);
       String rc = String.valueOf(this.run);
       g.drawString(this.font, rc, x + 41 - this.font.width(rc) / 2, this.runY + 6, -1183755, false);
       String c = String.valueOf(this.count);

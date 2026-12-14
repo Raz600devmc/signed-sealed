@@ -30,6 +30,7 @@ import ru.realdocs.block.TicketGateBlock;
 import ru.realdocs.blockentity.ReaderBE;
 import ru.realdocs.data.DocStore;
 import ru.realdocs.data.NbtCodec;
+import ru.realdocs.data.OfficeData;
 import ru.realdocs.data.Tags;
 import ru.realdocs.entity.BorderGuardEntity;
 import ru.realdocs.item.DocumentItem;
@@ -82,7 +83,8 @@ public final class GuardService {
    }
 
    private static void inspect(ServerPlayer sp, BorderGuardEntity g, ItemStack held) {
-      String me = sp.getGameProfile().getName();
+      String rawMe = sp.getGameProfile().getName();
+      String me = rawMe;
       VehicleInspect.Info vinfo = VehicleInspect.describe(sp);
       if (vinfo.mounted()) {
          me = me + " [" + vinfo.vehicleName() + "]";
@@ -90,6 +92,7 @@ public final class GuardService {
       boolean forged = false;
       String why;
       String what;
+      String docHolder = "";
 
       if (held.getItem() instanceof PassportItem) {
          PassportModel p = NbtCodec.readPass(held);
@@ -97,18 +100,30 @@ public final class GuardService {
             : (p.format == PassportTemplate.FORMAT_CARD ? ReaderBE.K_CARD
             : (p.format == PassportTemplate.FORMAT_TICKET ? ReaderBE.K_TICKET : 0));
          what = p.holderName.isEmpty() ? L.k("паспорт") : p.holderName;
+         docHolder = p.holderName;
          CheckRes res = checkPassport(sp, g, held, p, kind);
          why = res.why;
          forged = res.forged;
       } else if (held.getItem() instanceof DocumentItem) {
          DocModel d = NbtCodec.readDoc(held);
          what = L.k(d.templateName()) + (d.regNo.isEmpty() ? "" : " " + d.regNo);
+         docHolder = d.holder;
          CheckRes res = checkDocument(sp, g, held, d);
          why = res.why;
          forged = res.forged;
       } else {
          say(sp, g, g.msgGreet.isBlank() ? L.k("Предъявите паспорт, удостоверение, билет или пропуск.") : BorderGuardEntity.localizeDefault(g.msgGreet), ChatFormatting.YELLOW);
          return;
+      }
+
+      // Check Wanted DB on player & document holder!
+      OfficeData.WantedEntry wanted = OfficeData.get(sp.server).wantedOf(rawMe);
+      if (wanted == null && docHolder != null && !docHolder.isBlank()) {
+         wanted = OfficeData.get(sp.server).wantedOf(docHolder);
+      }
+      if (wanted != null) {
+         why = L.k("В РОЗЫСКЕ: ") + wanted.reason;
+         forged = true;
       }
 
       g.swing(InteractionHand.MAIN_HAND);
@@ -118,7 +133,7 @@ public final class GuardService {
             ? (g.msgForge.isBlank() ? L.k(BorderGuardEntity.DEFAULT_FORGE) : BorderGuardEntity.localizeDefault(g.msgForge))
             : (g.msgDeny.isBlank() ? L.k(BorderGuardEntity.DEFAULT_DENY) : BorderGuardEntity.localizeDefault(g.msgDeny));
          say(sp, g, phrase + " (" + why + ")", ChatFormatting.RED);
-         g.level().playSound(null, g.blockPosition(), SoundEvents.VILLAGER_NO, SoundSource.NEUTRAL, 0.9F, 0.9F);
+         g.level().playSound(null, g.blockPosition(), (SoundEvent)ModSounds.READER_DENY.get(), SoundSource.NEUTRAL, 0.9F, 1.0F);
          g.addLog(LocalDateTime.now().format(STAMP) + " ✘ " + me + " · " + what + " · " + why);
          ServerPlayer ownerOnline = BureauService.online(sp.server, g.ownerUuid);
          AdvService.onDenial(ownerOnline != null ? ownerOnline : sp);
@@ -133,6 +148,20 @@ public final class GuardService {
             }
          }
          return;
+      }
+
+      // Visa / border duty fee
+      boolean paidFee = false;
+      if (FeeUtil.active(g.feeItem, g.feeCount)) {
+         if (!FeeUtil.charge(sp, g.feeItem, g.feeCount)) {
+            String feeMsg = L.k("Визовый сбор / пошлина: ") + FeeUtil.format(g.feeItem, g.feeCount);
+            say(sp, g, feeMsg, ChatFormatting.RED);
+            g.level().playSound(null, g.blockPosition(), (SoundEvent)ModSounds.READER_DENY.get(), SoundSource.NEUTRAL, 0.85F, 1.0F);
+            g.addLog(LocalDateTime.now().format(STAMP) + " ✘ " + me + " · " + feeMsg);
+            return;
+         }
+         g.vaultCount += g.feeCount;
+         paidFee = true;
       }
 
       // Apply punch / take mode
@@ -156,9 +185,16 @@ public final class GuardService {
       }
 
       g.passes++;
-      g.addLog(LocalDateTime.now().format(STAMP) + " ✔ " + me + " · " + what);
-      say(sp, g, g.msgAllow.isBlank() ? L.k(BorderGuardEntity.DEFAULT_ALLOW) : BorderGuardEntity.localizeDefault(g.msgAllow), ChatFormatting.GREEN);
+      g.addLog(LocalDateTime.now().format(STAMP) + " ✔ " + me + " · " + what + (paidFee ? " [$]" : ""));
+      String allowTxt = g.msgAllow.isBlank() ? L.k(BorderGuardEntity.DEFAULT_ALLOW) : BorderGuardEntity.localizeDefault(g.msgAllow);
+      if (paidFee) {
+         allowTxt += " (" + FeeUtil.format(g.feeItem, g.feeCount) + ")";
+      }
+      say(sp, g, allowTxt, ChatFormatting.GREEN);
       g.level().playSound(null, g.blockPosition(), (SoundEvent)ModSounds.STAMP.get(), SoundSource.NEUTRAL, 0.85F, 1.05F);
+      if (paidFee) {
+         g.level().playSound(null, g.blockPosition(), (SoundEvent)ModSounds.CASH.get(), SoundSource.NEUTRAL, 0.85F, 1.0F);
+      }
 
       if (g.level() instanceof ServerLevel sl) {
          if (g.allowAction >= 1) {
@@ -341,6 +377,10 @@ public final class GuardService {
       t.putInt("DenyAction", g.denyAction);
       t.putBoolean("AlarmOnForge", g.alarmOnForge);
       t.putInt("Pulse", g.pulse);
+      t.putString("FeeItem", g.feeItem);
+      t.putInt("FeeCnt", g.feeCount);
+      t.putInt("Vault", g.vaultCount);
+      t.putString("VaultText", FeeUtil.format(g.feeItem, g.vaultCount));
       t.putInt("Passes", g.passes);
       ListTag l = new ListTag();
       for (int i = g.log.size() - 1; i >= 0; i--) {
@@ -356,9 +396,26 @@ public final class GuardService {
          return;
       }
       if ("guard_remove".equals(action)) {
+         if (g.vaultCount > 0) {
+            FeeUtil.giveCurrency(sp, g.feeItem, g.vaultCount);
+            g.vaultCount = 0;
+         }
          g.discard();
          PaperService.give(sp, new ItemStack(ModItems.BORDER_GUARD.get()));
          DocService.ok(sp, L.k("Пограничник снят с поста."));
+         return;
+      }
+      if ("guard_collect".equals(action)) {
+         if (g.vaultCount <= 0) {
+            DocService.err(sp, L.k("Касса пограничника пуста."));
+            return;
+         }
+         int amt = g.vaultCount;
+         g.vaultCount = 0;
+         FeeUtil.giveCurrency(sp, g.feeItem, amt);
+         g.level().playSound(null, g.blockPosition(), (SoundEvent)ModSounds.CASH.get(), SoundSource.NEUTRAL, 0.9F, 1.0F);
+         DocService.ok(sp, L.k("Получена выручка визовых сборов: ") + FeeUtil.format(g.feeItem, amt));
+         sendConfig(sp, g);
          return;
       }
       if ("guard_save".equals(action)) {
@@ -383,6 +440,9 @@ public final class GuardService {
          g.denyAction = Math.max(0, Math.min(2, t.getInt("DenyAction")));
          g.alarmOnForge = t.getBoolean("AlarmOnForge");
          g.pulse = Math.max(1, Math.min(30, t.getInt("Pulse")));
+         String fi = FeeUtil.cleanItem(t.getString("FeeItem"));
+         g.feeItem = fi.isEmpty() ? FeeUtil.DEFAULT_ITEM : fi;
+         g.feeCount = Math.max(0, Math.min(64, t.getInt("FeeCnt")));
          if (t.getBoolean("ClearLog")) {
             g.log.clear();
          }

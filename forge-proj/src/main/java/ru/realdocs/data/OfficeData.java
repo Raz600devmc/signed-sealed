@@ -52,6 +52,101 @@ public class OfficeData extends SavedData {
    /** Custom player-created postage stamps saved to server catalog. */
    public final Map<String, CompoundTag> postageStamps = new LinkedHashMap<>();
    public int stampCounter;
+   /** Wanted / Blacklist registry: lower(playerName) -> WantedEntry (3.0.0). */
+   public final Map<String, OfficeData.WantedEntry> wanted = new LinkedHashMap<>();
+   /** Citizen dossier notes: lower(playerName) -> list of timestamped officer notes (3.0.0). */
+   public final Map<String, List<String>> dossierNotes = new HashMap<>();
+   /** Checkpoint Wire / Teletype bulletin dispatches, newest last (max 40) (3.0.0). */
+   public final List<CompoundTag> wirePosts = new ArrayList<>();
+   /** Electronic Queue channels: lower(queueId) -> QueueState (3.0.0). */
+   public final Map<String, OfficeData.QueueState> queues = new LinkedHashMap<>();
+
+   public OfficeData.WantedEntry wantedOf(String name) {
+      return name == null || name.isBlank() ? null : this.wanted.get(key(name));
+   }
+
+   public OfficeData.QueueState queueOf(String id) {
+      String k = key(id == null || id.isBlank() ? "A" : id);
+      return this.queues.computeIfAbsent(k, x -> {
+         OfficeData.QueueState q = new OfficeData.QueueState();
+         q.id = id == null || id.isBlank() ? "A" : id.trim();
+         return q;
+      });
+   }
+
+   public static final class WantedEntry {
+      public String name = "";
+      public String reason = "";
+      public String officer = "";
+      public String date = "";
+      public String fineItem = "";
+      public int fineCount;
+
+      public CompoundTag write() {
+         CompoundTag t = new CompoundTag();
+         t.putString("Name", this.name);
+         t.putString("Reason", this.reason);
+         t.putString("Officer", this.officer);
+         t.putString("Date", this.date);
+         t.putString("FineItem", this.fineItem);
+         t.putInt("FineCount", this.fineCount);
+         return t;
+      }
+
+      public static WantedEntry read(CompoundTag t) {
+         WantedEntry w = new WantedEntry();
+         w.name = t.getString("Name");
+         w.reason = t.getString("Reason");
+         w.officer = t.getString("Officer");
+         w.date = t.getString("Date");
+         w.fineItem = t.getString("FineItem");
+         w.fineCount = Math.max(0, t.getInt("FineCount"));
+         return w;
+      }
+   }
+
+   public static final class QueueState {
+      public String id = "A";
+      public int issued;
+      public int called;
+      public String calledWindow = "1";
+      public String calledPlayer = "";
+      public final Map<Integer, String> holders = new LinkedHashMap<>();
+
+      public CompoundTag write() {
+         CompoundTag t = new CompoundTag();
+         t.putString("Id", this.id);
+         t.putInt("Issued", this.issued);
+         t.putInt("Called", this.called);
+         t.putString("Win", this.calledWindow);
+         t.putString("Plr", this.calledPlayer);
+         ListTag hl = new ListTag();
+         for (Entry<Integer, String> e : this.holders.entrySet()) {
+            CompoundTag c = new CompoundTag();
+            c.putInt("N", e.getKey());
+            c.putString("P", e.getValue());
+            hl.add(c);
+         }
+         t.put("Holders", hl);
+         return t;
+      }
+
+      public static QueueState read(CompoundTag t) {
+         QueueState q = new QueueState();
+         q.id = t.getString("Id");
+         if (q.id.isEmpty()) q.id = "A";
+         q.issued = t.getInt("Issued");
+         q.called = t.getInt("Called");
+         q.calledWindow = t.contains("Win") ? t.getString("Win") : "1";
+         q.calledPlayer = t.getString("Plr");
+         ListTag hl = t.getList("Holders", 10);
+         for (int i = 0; i < hl.size(); i++) {
+            CompoundTag c = hl.getCompound(i);
+            q.holders.put(c.getInt("N"), c.getString("P"));
+         }
+         return q;
+      }
+   }
 
    public static OfficeData get(MinecraftServer server) {
       return (OfficeData)server.overworld().getDataStorage().computeIfAbsent(OfficeData::load, OfficeData::new, NAME);
@@ -453,6 +548,30 @@ public class OfficeData extends SavedData {
       }
       d.stampCounter = tag.getInt("StampCounter");
 
+      ListTag wl = tag.getList("Wanted", 10);
+      for (int i = 0; i < wl.size(); i++) {
+         OfficeData.WantedEntry w = OfficeData.WantedEntry.read(wl.getCompound(i));
+         if (!w.name.isEmpty()) {
+            d.wanted.put(key(w.name), w);
+         }
+      }
+      CompoundTag dn = tag.getCompound("DossierNotes");
+      for (String k : dn.getAllKeys()) {
+         ListTag nl = dn.getList(k, 8);
+         List<String> out = new ArrayList<>();
+         for (int i = 0; i < nl.size(); i++) out.add(nl.getString(i));
+         d.dossierNotes.put(k, out);
+      }
+      ListTag wp = tag.getList("WirePosts", 10);
+      for (int i = 0; i < wp.size(); i++) {
+         d.wirePosts.add(wp.getCompound(i).copy());
+      }
+      ListTag ql = tag.getList("Queues", 10);
+      for (int i = 0; i < ql.size(); i++) {
+         OfficeData.QueueState q = OfficeData.QueueState.read(ql.getCompound(i));
+         d.queues.put(key(q.id), q);
+      }
+
       return d;
    }
 
@@ -576,6 +695,24 @@ public class OfficeData extends SavedData {
       }
       tag.put("PostageStamps", pss);
       tag.putInt("StampCounter", this.stampCounter);
+      ListTag wl = new ListTag();
+      for (OfficeData.WantedEntry w : this.wanted.values()) wl.add(w.write());
+      tag.put("Wanted", wl);
+      CompoundTag dn = new CompoundTag();
+      for (Entry<String, List<String>> e : this.dossierNotes.entrySet()) {
+         if (!e.getValue().isEmpty()) {
+            ListTag nl = new ListTag();
+            for (String s : e.getValue()) nl.add(StringTag.valueOf(s));
+            dn.put(e.getKey(), nl);
+         }
+      }
+      tag.put("DossierNotes", dn);
+      ListTag wp = new ListTag();
+      for (CompoundTag p : this.wirePosts) wp.add(p.copy());
+      tag.put("WirePosts", wp);
+      ListTag ql = new ListTag();
+      for (OfficeData.QueueState q : this.queues.values()) ql.add(q.write());
+      tag.put("Queues", ql);
       return tag;
    }
 }

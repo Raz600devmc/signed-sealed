@@ -11,15 +11,18 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import ru.realdocs.L;
+import ru.realdocs.ModSounds;
+import ru.realdocs.block.AlarmBlock;
 import ru.realdocs.block.ReaderBlock;
 import ru.realdocs.blockentity.ReaderBE;
 import ru.realdocs.data.DocStore;
 import ru.realdocs.data.NbtCodec;
+import ru.realdocs.data.OfficeData;
 import ru.realdocs.data.Tags;
 import ru.realdocs.item.DocumentItem;
 import ru.realdocs.item.PassportItem;
@@ -72,18 +75,36 @@ public final class ReaderService {
       String me = sp.getGameProfile().getName();
       String why;
       String what;
+      String holderCheck = me;
       if (held.getItem() instanceof PassportItem) {
          PassportModel p = NbtCodec.readPass(held);
          int kind = p.format == PassportTemplate.FORMAT_BOOK ? ReaderBE.K_PASSPORT : (p.format == PassportTemplate.FORMAT_CARD ? ReaderBE.K_CARD : (p.format == PassportTemplate.FORMAT_TICKET ? ReaderBE.K_TICKET : 0));
          what = p.holderName.isEmpty() ? L.k("документ") : p.holderName;
+         if (!p.holderName.isBlank()) holderCheck = p.holderName;
          why = checkPassport(sp, r, held, p, kind);
       } else if (held.getItem() instanceof DocumentItem) {
          DocModel d = NbtCodec.readDoc(held);
          what = L.k(d.templateName()) + (d.regNo.isEmpty() ? "" : " " + d.regNo);
+         if (!d.holder.isBlank()) holderCheck = d.holder;
          why = checkDocument(sp, r, held, d);
       } else {
          deny(sp, pos, r, L.k("Считыватель принимает паспорта, удостоверения, билеты и документы."), false);
          return;
+      }
+
+      OfficeData.WantedEntry wanted = OfficeData.get(sp.server).wantedOf(me);
+      if (wanted == null && !holderCheck.equalsIgnoreCase(me)) {
+         wanted = OfficeData.get(sp.server).wantedOf(holderCheck);
+      }
+      if (wanted != null) {
+         why = L.k("В РОЗЫСКЕ: ") + wanted.reason;
+         if (sp.level() instanceof ServerLevel sl) {
+            for (BlockPos ap : BlockPos.betweenClosed(pos.offset(-10, -4, -10), pos.offset(10, 4, 10))) {
+               if (sl.getBlockState(ap).getBlock() instanceof AlarmBlock) {
+                  AlarmBlock.trigger(sl, ap.immutable(), 8);
+               }
+            }
+         }
       }
 
       if (why != null) {
@@ -122,7 +143,7 @@ public final class ReaderService {
 
       r.passes++;
       r.addLog(LocalDateTime.now().format(STAMP) + " ✔ " + me + " · " + what);
-      sp.level().playSound(null, pos, SoundEvents.NOTE_BLOCK_CHIME.value(), SoundSource.BLOCKS, 0.8F, 1.8F);
+      sp.level().playSound(null, pos, (SoundEvent)ModSounds.READER_OK.get(), SoundSource.BLOCKS, 0.85F, 1.0F);
       sp.displayClientMessage(L.c(L.k("Доступ разрешён") + (r.label.isEmpty() ? "" : " · " + r.label)).withStyle(ChatFormatting.GREEN), true);
    }
 
@@ -201,7 +222,7 @@ public final class ReaderService {
    }
 
    static void deny(ServerPlayer sp, BlockPos pos, ReaderBE r, String why, boolean flash) {
-      sp.level().playSound(null, pos, SoundEvents.NOTE_BLOCK_BASS.value(), SoundSource.BLOCKS, 0.9F, 0.6F);
+      sp.level().playSound(null, pos, (SoundEvent)ModSounds.READER_DENY.get(), SoundSource.BLOCKS, 0.9F, 1.0F);
       sp.displayClientMessage(L.c(why).withStyle(ChatFormatting.RED), true);
       if (flash) {
          BlockState state = sp.level().getBlockState(pos);

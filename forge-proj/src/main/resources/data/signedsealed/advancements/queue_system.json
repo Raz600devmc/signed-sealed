@@ -1,0 +1,33 @@
+{
+  "display": {
+    "icon": {
+      "item": "signedsealed:queue_display"
+    },
+    "title": {
+      "translate": "advancement.signedsealed.queue_system.title"
+    },
+    "description": {
+      "translate": "advancement.signedsealed.queue_system.desc"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "signedsealed:papers_please",
+  "criteria": {
+    "has_item": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "signedsealed:queue_terminal",
+              "signedsealed:queue_display"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

@@ -156,10 +156,13 @@ public final class ClientSetup {
          event.registerEntityRenderer(ru.realdocs.ModEntities.NOTICE_BOARD.get(), ru.realdocs.client.render.world.NoticeBoardRenderer::new);
          event.registerEntityRenderer(ru.realdocs.ModEntities.BORDER_GUARD.get(), ru.realdocs.client.render.world.BorderGuardRenderer::new);
          event.registerEntityRenderer(ru.realdocs.ModEntities.COURIER_DRONE.get(), ru.realdocs.client.render.world.CourierDroneRenderer::new);
+         event.registerEntityRenderer(ru.realdocs.ModEntities.DOC_FRAME.get(), ru.realdocs.client.render.world.DocFrameRenderer::new);
          event.registerBlockEntityRenderer(ru.realdocs.ModEntities.ARCHIVE.get(), ru.realdocs.client.render.world.ShelfRenderer::new);
          event.registerBlockEntityRenderer(ru.realdocs.ModEntities.SHUTTER.get(), ru.realdocs.client.render.world.ShutterRenderer::new);
          event.registerBlockEntityRenderer(ru.realdocs.ModEntities.DESK.get(), ru.realdocs.client.render.world.DeskRenderer::new);
          event.registerBlockEntityRenderer(ru.realdocs.ModEntities.BARRIER_GATE.get(), ru.realdocs.client.render.world.BarrierGateRenderer::new);
+         event.registerBlockEntityRenderer(ru.realdocs.ModEntities.NEWSSTAND.get(), ru.realdocs.client.render.world.NewsstandRenderer::new);
+         event.registerBlockEntityRenderer(ru.realdocs.ModEntities.QUEUE_DISPLAY.get(), ru.realdocs.client.render.world.QueueDisplayRenderer::new);
       }
 
       @SubscribeEvent

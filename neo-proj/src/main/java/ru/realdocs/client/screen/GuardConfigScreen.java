@@ -49,6 +49,10 @@ public final class GuardConfigScreen extends UiScreen {
    private int denyAction;
    private boolean alarmOnForge;
    private int pulse;
+   private String feeItem;
+   private int feeCnt;
+   private int vault;
+   private String vaultText;
    private boolean clearLog;
 
    private int x0;
@@ -80,6 +84,10 @@ public final class GuardConfigScreen extends UiScreen {
       this.denyAction = t.getInt("DenyAction");
       this.alarmOnForge = t.getBoolean("AlarmOnForge");
       this.pulse = Math.max(1, t.getInt("Pulse"));
+      this.feeItem = t.contains("FeeItem") ? t.getString("FeeItem") : "minecraft:emerald";
+      this.feeCnt = t.getInt("FeeCnt");
+      this.vault = t.getInt("Vault");
+      this.vaultText = t.getString("VaultText");
    }
 
    @Override
@@ -128,7 +136,24 @@ public final class GuardConfigScreen extends UiScreen {
 
          NameField mf = this.nameField(x, y, w, L.t("ники или @организация через запятую"), this.members, 600, s -> this.members = s, true, false);
          mf.label(L.t("Кто ещё может настраивать пограничника"));
-         y += 36;
+         y += 38;
+
+         UiField ff = this.field(x, y, half - 76, "minecraft:emerald", this.feeItem, 64, s -> this.feeItem = s);
+         ff.label(L.t("Визовый сбор / пошлина (0 = бесплатно)"));
+         this.button("−", x + half - 72, y, 20, 18, () -> {
+            this.feeCnt = Math.max(0, this.feeCnt - 1);
+            this.rebuildWidgets();
+         });
+         this.button("+", x + half - 20, y, 20, 18, () -> {
+            this.feeCnt = Math.min(64, this.feeCnt + 1);
+            this.rebuildWidgets();
+         });
+         this.button(L.t("Забрать кассу: ") + (this.vault > 0 ? this.vaultText : "0"), x + half + 8, y, w - half - 8, 18, () -> {
+            CompoundTag t = new CompoundTag();
+            t.putInt("EntityId", this.data.getInt("EntityId"));
+            ClientOffice.req("guard_collect", t);
+         }).enabled(this.vault > 0);
+         y += 30;
 
          this.button(L.t("Снять пограничника с поста (вернуть предмет)"), x, y, w, 20, () -> {
             CompoundTag t = new CompoundTag();
@@ -280,6 +305,8 @@ public final class GuardConfigScreen extends UiScreen {
       t.putInt("DenyAction", this.denyAction);
       t.putBoolean("AlarmOnForge", this.alarmOnForge);
       t.putInt("Pulse", this.pulse);
+      t.putString("FeeItem", this.feeItem);
+      t.putInt("FeeCnt", this.feeCnt);
       t.putBoolean("ClearLog", this.clearLog);
       ClientOffice.req("guard_save", t);
       this.onClose();
@@ -294,7 +321,9 @@ public final class GuardConfigScreen extends UiScreen {
       int w = this.w0 - 28;
 
       if (this.tab == 0) {
-         g.drawString(this.font, L.t("Владелец: ") + this.data.getString("Owner") + " · " + L.t("Проходов: ") + this.data.getInt("Passes"), x, this.y0 + this.h0 - 52, -9543342, false);
+         int half = (w - 8) / 2;
+         g.drawCenteredString(this.font, String.valueOf(this.feeCnt), x + half - 36, this.y0 + 181, 0xFFFFD666);
+         g.drawString(this.font, L.t("Владелец: ") + this.data.getString("Owner") + " · " + L.t("Проходов: ") + this.data.getInt("Passes"), x, this.y0 + this.h0 - 50, -9543342, false);
       } else if (this.tab == 1) {
          Ui.label(g, this.font, L.t("Какие документы проверять"), x + 1, this.y0 + 52);
       } else if (this.tab == 3) {

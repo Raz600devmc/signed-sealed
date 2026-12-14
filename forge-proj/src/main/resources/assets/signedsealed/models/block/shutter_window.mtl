@@ -1,0 +1,3 @@
+newmtl shutter_window
+Kd 1.0 1.0 1.0
+map_Kd signedsealed:block/shutter_window

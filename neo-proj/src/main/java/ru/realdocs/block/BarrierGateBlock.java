@@ -4,7 +4,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
@@ -147,8 +147,8 @@ public class BarrierGateBlock extends OfficeBlock implements EntityBlock {
          if (changedOpen) {
             level.playSound(
                null, pos,
-               open ? SoundEvents.PISTON_EXTEND : SoundEvents.PISTON_CONTRACT,
-               SoundSource.BLOCKS, 0.7F, open ? 1.25F : 0.9F
+               (SoundEvent)ru.realdocs.ModSounds.BARRIER.get(),
+               SoundSource.BLOCKS, 0.85F, open ? 1.05F : 0.9F
             );
          }
       }

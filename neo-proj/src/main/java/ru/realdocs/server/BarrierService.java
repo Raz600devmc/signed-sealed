@@ -13,18 +13,20 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import ru.realdocs.L;
+import ru.realdocs.ModSounds;
 import ru.realdocs.block.AlarmBlock;
 import ru.realdocs.block.BarrierGateBlock;
 import ru.realdocs.blockentity.BarrierGateBE;
 import ru.realdocs.blockentity.ReaderBE;
 import ru.realdocs.data.DocStore;
 import ru.realdocs.data.NbtCodec;
+import ru.realdocs.data.OfficeData;
 import ru.realdocs.item.DocumentItem;
 import ru.realdocs.item.PassportItem;
 import ru.realdocs.model.DocModel;
@@ -152,6 +154,13 @@ public final class BarrierService {
          return;
       }
 
+      // 0. Automatic Wanted DB check
+      OfficeData.WantedEntry wanted = OfficeData.get(sp.server).wantedOf(me);
+      if (wanted != null) {
+         deny(sp, sl, pos, state, be, me + vtag, L.k("В РОЗЫСКЕ: ") + wanted.reason, true);
+         return;
+      }
+
       ItemStack doc = VehicleInspect.findDocument(sp, auto || vinfo.mounted());
       if (doc.isEmpty()) {
          if (!auto) {
@@ -166,21 +175,32 @@ public final class BarrierService {
       String why;
       boolean forged = false;
       String what;
+      String docHolder = "";
       if (doc.getItem() instanceof PassportItem) {
          PassportModel p = NbtCodec.readPass(doc);
          int kind = p.format == PassportTemplate.FORMAT_BOOK ? ReaderBE.K_PASSPORT
             : (p.format == PassportTemplate.FORMAT_CARD ? ReaderBE.K_CARD
             : (p.format == PassportTemplate.FORMAT_TICKET ? ReaderBE.K_TICKET : 0));
          what = p.holderName.isEmpty() ? L.k("паспорт") : p.holderName;
+         docHolder = p.holderName;
          CheckRes res = checkPassport(sp, be, doc, p, kind);
          why = res.why;
          forged = res.forged;
       } else {
          DocModel d = NbtCodec.readDoc(doc);
          what = L.k(d.templateName()) + (d.regNo.isEmpty() ? "" : " " + d.regNo);
+         docHolder = d.holder;
          CheckRes res = checkDocument(sp, be, doc, d);
          why = res.why;
          forged = res.forged;
+      }
+
+      if (why == null && docHolder != null && !docHolder.isBlank()) {
+         OfficeData.WantedEntry hw = OfficeData.get(sp.server).wantedOf(docHolder);
+         if (hw != null) {
+            why = L.k("В РОЗЫСКЕ: ") + hw.reason;
+            forged = true;
+         }
       }
 
       // 2. Check contraband in rider inventory + vehicle trunk/saddlebags/passengers
@@ -198,13 +218,28 @@ public final class BarrierService {
          return;
       }
 
+      // 3. Collect toll fee if configured
+      boolean paidToll = false;
+      if (FeeUtil.active(be.feeItem, be.feeCount)) {
+         if (!FeeUtil.charge(sp, be.feeItem, be.feeCount)) {
+            deny(sp, sl, pos, state, be, me + vtag + " · " + what, L.k("Пошлина за проезд: ") + FeeUtil.format(be.feeItem, be.feeCount), false);
+            return;
+         }
+         be.vaultCount += be.feeCount;
+         paidToll = true;
+      }
+
       // Approved! Open the barrier arm smoothly
       be.passes++;
       be.openUntil = sl.getGameTime() + be.openTime * 20L;
-      be.addLog(LocalDateTime.now().format(STAMP) + " ✔ " + me + vtag + " · " + what);
+      be.addLog(LocalDateTime.now().format(STAMP) + " ✔ " + me + vtag + " · " + what + (paidToll ? " [$]" : ""));
       BarrierGateBlock.setOpen(sl, pos, state, true, 1);
-      sl.playSound(null, pos, SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.BLOCKS, 0.85F, 1.25F);
-      String msg = L.k("Проезд разрешён") + (vinfo.mounted() ? " (" + vinfo.vehicleName() + ")" : "");
+      sl.playSound(null, pos, (SoundEvent)ModSounds.READER_OK.get(), SoundSource.BLOCKS, 0.85F, 1.0F);
+      if (paidToll) {
+         sl.playSound(null, pos, (SoundEvent)ModSounds.CASH.get(), SoundSource.BLOCKS, 0.85F, 1.05F);
+      }
+      String msg = L.k("Проезд разрешён") + (vinfo.mounted() ? " (" + vinfo.vehicleName() + ")" : "")
+         + (paidToll ? " · " + FeeUtil.format(be.feeItem, be.feeCount) : "");
       sp.displayClientMessage(L.c(msg).withStyle(ChatFormatting.GREEN), true);
    }
 
@@ -214,7 +249,7 @@ public final class BarrierService {
       be.signalUntil = now + 60L;
       be.addLog(LocalDateTime.now().format(STAMP) + " ✘ " + subject + " · " + why);
       BarrierGateBlock.setOpen(sl, pos, state, false, 2);
-      sl.playSound(null, pos, SoundEvents.VILLAGER_NO, SoundSource.BLOCKS, 0.9F, 0.9F);
+      sl.playSound(null, pos, (SoundEvent)ModSounds.READER_DENY.get(), SoundSource.BLOCKS, 0.9F, 1.0F);
       sp.displayClientMessage(L.c(L.k("Проезд запрещён: ") + why).withStyle(ChatFormatting.RED), true);
       if (serious && be.alarmOnDeny) {
          triggerAlarms(sl, pos, 12, 8);
@@ -322,6 +357,10 @@ public final class BarrierService {
       t.putString("Contraband", be.contraband);
       t.putBoolean("AlarmOnDeny", be.alarmOnDeny);
       t.putString("Label", be.label);
+      t.putString("FeeItem", be.feeItem);
+      t.putInt("FeeCnt", be.feeCount);
+      t.putInt("Vault", be.vaultCount);
+      t.putString("VaultText", FeeUtil.format(be.feeItem, be.vaultCount));
       t.putInt("Passes", be.passes);
       ListTag log = new ListTag();
       for (String s : be.log) {
@@ -355,6 +394,9 @@ public final class BarrierService {
       be.contraband = DocService.clean(t.getString("Contraband"), 240, false);
       be.alarmOnDeny = t.getBoolean("AlarmOnDeny");
       be.label = DocService.clean(t.getString("Label"), 40, false);
+      String fi = FeeUtil.cleanItem(t.getString("FeeItem"));
+      be.feeItem = fi.isEmpty() ? FeeUtil.DEFAULT_ITEM : fi;
+      be.feeCount = Math.max(0, Math.min(64, t.getInt("FeeCnt")));
       be.sync();
 
       BlockState state = sl.getBlockState(pos);
@@ -362,5 +404,25 @@ public final class BarrierService {
          BarrierGateBlock.syncArmBlocks(sl, pos, state, be.armLength, state.getValue(BarrierGateBlock.OPEN));
       }
       sp.displayClientMessage(L.c(L.k("Настройки шлагбаума сохранены")).withStyle(ChatFormatting.GREEN), true);
+   }
+
+   public static void collectVault(ServerPlayer sp, CompoundTag t) {
+      BlockPos pos = BlockPos.of(t.getLong("Pos"));
+      if (!(sp.level() instanceof ServerLevel sl) || !sl.isLoaded(pos)
+         || sp.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) > 100.0
+         || !(sl.getBlockEntity(pos) instanceof BarrierGateBE be) || !be.isOwner(sp)) {
+         return;
+      }
+      if (be.vaultCount <= 0) {
+         DocService.err(sp, L.k("Касса шлагбаума пуста."));
+         return;
+      }
+      int amt = be.vaultCount;
+      be.vaultCount = 0;
+      be.sync();
+      FeeUtil.giveCurrency(sp, be.feeItem, amt);
+      sl.playSound(null, pos, (SoundEvent)ModSounds.CASH.get(), SoundSource.BLOCKS, 0.9F, 1.0F);
+      DocService.ok(sp, L.k("Получена выручка пошлин: ") + FeeUtil.format(be.feeItem, amt));
+      sendConfig(sp, pos, be);
    }
 }
