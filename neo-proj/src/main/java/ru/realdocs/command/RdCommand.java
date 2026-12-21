@@ -150,6 +150,12 @@ public final class RdCommand {
                   .then(Commands.literal("revoke").executes(c -> paperRevoke(c, true)))
                   .then(Commands.literal("restore").executes(c -> paperRevoke(c, false)))
             )
+            .then(
+               Commands.literal("intercom")
+                  .executes(RdCommand::intercomStatus)
+                  .then(Commands.literal("status").executes(RdCommand::intercomStatus))
+                  .then(Commands.literal("test").executes(RdCommand::intercomTest))
+            )
       );
       d.register((LiteralArgumentBuilder)Commands.literal("signedsealed").redirect(root));
    }
@@ -576,5 +582,77 @@ public final class RdCommand {
          src.sendFailure(L.c(L.k("Команда доступна только игроку.")));
          return 0;
       }
+   }
+
+   private static int intercomStatus(CommandContext<CommandSourceStack> c) {
+      CommandSourceStack src = (CommandSourceStack)c.getSource();
+      boolean loaded = ru.realdocs.compat.IntercomState.isPluginLoaded();
+      boolean started = ru.realdocs.compat.IntercomState.isServerStarted();
+      long packets = ru.realdocs.compat.IntercomState.getPacketsProcessed();
+      String err = ru.realdocs.compat.IntercomState.getLastError();
+
+      src.sendSuccess(() -> L.c("=== " + L.k("Диагностика интеркома КПП") + " ===").withStyle(ChatFormatting.GOLD), false);
+      src.sendSuccess(
+         () -> L.c(" • Simple Voice Chat: " + L.k(loaded ? (started ? "подключён и активен" : "плагин загружен, сервер SVC запускается") : "не обнаружен"))
+            .withStyle(loaded && started ? ChatFormatting.GREEN : ChatFormatting.RED),
+         false
+      );
+      if (src.getEntity() instanceof ServerPlayer sp) {
+         java.util.Collection<ru.realdocs.blockentity.ShutterBE.ShutterSnapshot> snaps = ru.realdocs.blockentity.ShutterBE.loadedSnapshots(sp.serverLevel().dimension());
+         ru.realdocs.blockentity.ShutterBE.ShutterSnapshot nearest = null;
+         double bestD2 = Double.MAX_VALUE;
+         for (ru.realdocs.blockentity.ShutterBE.ShutterSnapshot s : snaps) {
+            double d2 = sp.distanceToSqr(s.pos.getX() + 0.5, s.pos.getY() + 0.55, s.pos.getZ() + 0.5);
+            if (d2 < bestD2) {
+               bestD2 = d2;
+               nearest = s;
+            }
+         }
+         int count = snaps.size();
+         if (nearest != null) {
+            double dist = Math.sqrt(bestD2);
+            boolean icOn = nearest.intercom;
+            boolean open = nearest.open;
+            String distStr = String.format(Locale.ROOT, "%.1f", dist);
+            src.sendSuccess(
+               () -> L.c(" • " + L.k("Окон КПП в мире: ") + count + " | " + L.k("ближайшее: ") + distStr + "m ("
+                  + L.k(icOn ? "интерком ВКЛ" : "интерком ВЫКЛ") + ", " + L.k(open ? "открыто" : "закрыто") + ")")
+                  .withStyle(icOn ? ChatFormatting.GREEN : ChatFormatting.YELLOW),
+               false
+            );
+         } else {
+            src.sendSuccess(() -> L.c(" • " + L.k("Окон КПП поблизости не найдено.")).withStyle(ChatFormatting.GRAY), false);
+         }
+         boolean loop = ru.realdocs.compat.IntercomState.isLoopback(sp.getUUID());
+         src.sendSuccess(
+            () -> L.c(" • " + L.k("Эхо-тест в одиночку: ") + L.k(loop ? "ВКЛ" : "ВЫКЛ") + " (/seal intercom test)")
+               .withStyle(loop ? ChatFormatting.AQUA : ChatFormatting.GRAY),
+            false
+         );
+      }
+      src.sendSuccess(() -> L.c(" • " + L.k("Обработано голосовых пакетов: ") + packets).withStyle(ChatFormatting.GRAY), false);
+      if (!err.isEmpty()) {
+         src.sendSuccess(() -> L.c(" • " + L.k("Последняя ошибка: ") + err).withStyle(ChatFormatting.RED), false);
+      }
+      return 1;
+   }
+
+   private static int intercomTest(CommandContext<CommandSourceStack> c) {
+      CommandSourceStack src = (CommandSourceStack)c.getSource();
+      if (!(src.getEntity() instanceof ServerPlayer sp)) {
+         src.sendFailure(L.c(L.k("Команда доступна только игроку.")));
+         return 0;
+      }
+      if (!ru.realdocs.compat.IntercomState.isPluginLoaded()) {
+         src.sendFailure(L.c(L.k("Simple Voice Chat не обнаружен — установите мод Simple Voice Chat для голосовой связи.")));
+         return 0;
+      }
+      boolean on = ru.realdocs.compat.IntercomState.toggleLoopback(sp.getUUID());
+      if (on) {
+         ok(src, L.k("Эхо-тест интеркома ВКЛ — подойдите к окну КПП с включённым интеркомом и говорите в Simple Voice Chat (PTT / активация голосом)."));
+      } else {
+         ok(src, L.k("Эхо-тест интеркома ВЫКЛ."));
+      }
+      return 1;
    }
 }

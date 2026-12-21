@@ -8,7 +8,6 @@ import de.maxhenkel.voicechat.api.VoicechatConnection;
 import de.maxhenkel.voicechat.api.VoicechatPlugin;
 import de.maxhenkel.voicechat.api.VoicechatServerApi;
 import de.maxhenkel.voicechat.api.VolumeCategory;
-import de.maxhenkel.voicechat.api.audiochannel.LocationalAudioChannel;
 import de.maxhenkel.voicechat.api.events.EventRegistration;
 import de.maxhenkel.voicechat.api.events.MicrophonePacketEvent;
 import de.maxhenkel.voicechat.api.events.PlayerDisconnectedEvent;
@@ -18,36 +17,39 @@ import de.maxhenkel.voicechat.api.opus.OpusDecoder;
 import de.maxhenkel.voicechat.api.opus.OpusEncoder;
 import de.maxhenkel.voicechat.api.opus.OpusEncoderMode;
 import de.maxhenkel.voicechat.api.packets.EntitySoundPacket;
+import de.maxhenkel.voicechat.api.packets.LocationalSoundPacket;
 import de.maxhenkel.voicechat.api.packets.MicrophonePacket;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-import net.minecraft.core.BlockPos;
+import net.minecraft.ChatFormatting;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.slf4j.Logger;
+import ru.realdocs.L;
 import ru.realdocs.blockentity.ShutterBE;
 
 /**
  * Optional Simple Voice Chat plugin for the Border Checkpoint Shutter Window Intercom.
  * Loaded ONLY when Simple Voice Chat is installed — zero hard dependency!
  *
- * Fully thread-safe (never calls Level.getBlockEntity/getBlockState off the server thread):
+ * Fully thread-safe and immune to client sequenceNumber desync:
  * - Reads lock-free ShutterBE.ShutterSnapshot cache published from the main server thread.
- * - Uses Simple Voice Chat's official LocationalAudioChannel with a dedicated channelId per speaker+window
- *   so intercom audio NEVER collides with the speaker's normal proximity EntitySoundPacket channel.
- * - Places the speaker emitter cleanly in open air (+0.85 blocks on the listener's side) so solid walls
- *   or sound-occlusion mods (like Sound Physics Remastered) never silence the intercom speaker.
- * - Active whenever the Intercom LED is ON (even if shutter is open!) OR when the shutter is CLOSED (muffled).
+ * - Builds LocationalSoundPacket directly from mic.locationalSoundPacketBuilder() so the packet
+ *   keeps the microphone's true monotonic sequenceNumber (never resets to 0 on idle/channel reuse!),
+ *   preserves the speaker's talking icon & player volume, and bypasses isolated-group drops.
+ * - Places the speaker emitter in open air (+0.80 blocks on the listener's side) so solid walls
+ *   and sound-occlusion mods (like Sound Physics Remastered) never silence the intercom speaker.
+ * - Supports solo loopback self-test (/seal intercom test or Shift+Right-Click on intercom pillar)
+ *   so a single player can hear their own DSP-processed intercom voice coming from the 3D window!
  */
 @ForgeVoicechatPlugin
 public class VoiceIntercomPlugin implements VoicechatPlugin {
@@ -56,7 +58,8 @@ public class VoiceIntercomPlugin implements VoicechatPlugin {
    private static final double SHUTTER_SPEAK_DIST_SQ = 6.5 * 6.5;
    private static final double INTERCOM_HEAR_DIST = 18.0;
    private static final double MUFFLED_HEAR_DIST = 8.0;
-   private static final long IDLE_EXPIRE_MS = 15_000L;
+   private static final long IDLE_EXPIRE_MS = 45_000L;
+   private static final long TX_HUD_INTERVAL_MS = 1_100L;
 
    private final Map<UUID, SpeakerPipe> pipes = new ConcurrentHashMap<>();
    private volatile boolean categoryRegistered;
@@ -70,6 +73,7 @@ public class VoiceIntercomPlugin implements VoicechatPlugin {
 
    @Override
    public void initialize(VoicechatApi api) {
+      IntercomState.markPluginLoaded();
       LOG.info("[Signed & Sealed] Simple Voice Chat Intercom plugin initialized.");
    }
 
@@ -82,6 +86,7 @@ public class VoiceIntercomPlugin implements VoicechatPlugin {
    }
 
    private void onServerStarted(VoicechatServerStartedEvent event) {
+      IntercomState.markServerStarted(true);
       try {
          VoicechatServerApi api = event.getVoicechat();
          VolumeCategory cat = api.volumeCategoryBuilder()
@@ -91,15 +96,19 @@ public class VoiceIntercomPlugin implements VoicechatPlugin {
             .build();
          api.registerVolumeCategory(cat);
          this.categoryRegistered = true;
+         IntercomState.markCategoryRegistered(true);
          LOG.info("[Signed & Sealed] Registered Simple Voice Chat category '{}'.", CATEGORY_ID);
       } catch (Throwable t) {
          this.categoryRegistered = false;
+         IntercomState.markCategoryRegistered(false);
          LOG.warn("[Signed & Sealed] Could not register intercom volume category: {}", t.toString());
       }
    }
 
    private void onDisconnect(PlayerDisconnectedEvent e) {
-      SpeakerPipe p = this.pipes.remove(e.getPlayerUuid());
+      UUID uid = e.getPlayerUuid();
+      IntercomState.clearLoopback(uid);
+      SpeakerPipe p = this.pipes.remove(uid);
       if (p != null) {
          p.close();
       }
@@ -111,12 +120,14 @@ public class VoiceIntercomPlugin implements VoicechatPlugin {
       }
       this.pipes.clear();
       this.categoryRegistered = false;
+      IntercomState.markServerStarted(false);
    }
 
    private void onMicPacket(MicrophonePacketEvent event) {
       try {
          this.handleMicPacket(event);
       } catch (Throwable t) {
+         IntercomState.recordError(t.getClass().getSimpleName() + ": " + t.getMessage());
          if (!this.loggedFirstError) {
             this.loggedFirstError = true;
             LOG.error("[Signed & Sealed] Intercom voice DSP error (falling back to normal voice):", t);
@@ -161,7 +172,6 @@ public class VoiceIntercomPlugin implements VoicechatPlugin {
          double dz = sz - (snap.pos.getZ() + 0.5);
          double d2 = dx * dx + dy * dy + dz * dz;
          if (d2 < SHUTTER_SPEAK_DIST_SQ) {
-            // Slightly prefer shutters with intercom actively ON if standing between two windows
             double score = snap.intercom ? d2 : (d2 + 12.0);
             if (score < bestScore) {
                bestScore = score;
@@ -181,7 +191,6 @@ public class VoiceIntercomPlugin implements VoicechatPlugin {
 
       double speakerSide = (sx - cx) * nx + (sz - cz) * nz;
       if (Math.abs(speakerSide) < 0.04) {
-         // Speaker pressed flush against the glass/tray: use facing look direction to determine which side they speak toward
          Vec3 look = speaker.getLookAngle();
          double ldot = look.x * nx + look.z * nz;
          speakerSide = Math.abs(ldot) >= 0.05 ? -ldot : 1.0;
@@ -195,90 +204,123 @@ public class VoiceIntercomPlugin implements VoicechatPlugin {
       double maxDist = Math.max(16.0, api.getVoiceChatDistance());
       double maxDistSq = maxDist * maxDist;
 
-      // Thread-safe player query via Simple Voice Chat API
-      Position shutterCenter = api.createPosition(cx, cy, cz);
-      Collection<de.maxhenkel.voicechat.api.ServerPlayer> nearby = api.getPlayersInRange(vcLevel, shutterCenter, Math.max(maxDist + 7.0, hearDist + 4.0));
-      if (nearby == null || nearby.isEmpty()) {
-         return;
-      }
-
       UUID speakerUuid = vcSpeaker.getUuid();
-      Set<UUID> oppositeUuids = new HashSet<>();
+      boolean selfLoopback = IntercomState.isLoopback(speakerUuid);
+
+      List<VoicechatConnection> oppositeConns = new ArrayList<>();
       List<VoicechatConnection> sameSideConns = new ArrayList<>();
 
-      for (de.maxhenkel.voicechat.api.ServerPlayer vp : nearby) {
-         UUID uid = vp.getUuid();
-         if (speakerUuid.equals(uid)) {
-            continue;
-         }
-         VoicechatConnection lConn = api.getConnectionOf(uid);
-         if (lConn == null || !lConn.isConnected() || lConn.isDisabled()) {
-            continue;
-         }
-         Position lp = vp.getPosition();
-         double lx = lp.getX();
-         double ly = lp.getY() + 1.5;
-         double lz = lp.getZ();
-         double listenerSide = (lx - cx) * nx + (lz - cz) * nz;
-
-         if (listenerSide * speakerSide < 0.0) {
-            double d2 = (lx - cx) * (lx - cx) + (ly - cy) * (ly - cy) + (lz - cz) * (lz - cz);
-            if (d2 <= hearDistSq) {
-               oppositeUuids.add(uid);
+      Position shutterCenter = api.createPosition(cx, cy, cz);
+      Collection<de.maxhenkel.voicechat.api.ServerPlayer> nearby = api.getPlayersInRange(vcLevel, shutterCenter, Math.max(maxDist + 7.0, hearDist + 4.0));
+      if (nearby != null) {
+         for (de.maxhenkel.voicechat.api.ServerPlayer vp : nearby) {
+            UUID uid = vp.getUuid();
+            if (speakerUuid.equals(uid)) {
+               continue;
             }
-         } else {
-            double d2 = (lx - sx) * (lx - sx) + (ly - sy) * (ly - sy) + (lz - sz) * (lz - sz);
-            if (d2 <= maxDistSq) {
-               sameSideConns.add(lConn);
+            VoicechatConnection lConn = api.getConnectionOf(uid);
+            if (lConn == null || !lConn.isConnected() || lConn.isDisabled()) {
+               continue;
+            }
+            Position lp = vp.getPosition();
+            double lx = lp.getX();
+            double ly = lp.getY() + 1.5;
+            double lz = lp.getZ();
+            double listenerSide = (lx - cx) * nx + (lz - cz) * nz;
+
+            if (listenerSide * speakerSide < 0.0) {
+               double d2 = (lx - cx) * (lx - cx) + (ly - cy) * (ly - cy) + (lz - cz) * (lz - cz);
+               if (d2 <= hearDistSq) {
+                  oppositeConns.add(lConn);
+               }
+            } else {
+               double d2 = (lx - sx) * (lx - sx) + (ly - sy) * (ly - sy) + (lz - sz) * (lz - sz);
+               if (d2 <= maxDistSq) {
+                  sameSideConns.add(lConn);
+               }
             }
          }
       }
 
-      if (oppositeUuids.isEmpty()) {
-         return; // Nobody on the opposite side -> leave standard proximity voice completely untouched
+      if (oppositeConns.isEmpty() && !selfLoopback) {
+         return; // Nobody on the opposite side and solo test OFF -> leave standard proximity voice untouched
       }
 
-      // Position emitter 0.85 blocks OUTSIDE the shutter face in open air on the listener's side (avoids block/SoundPhysics occlusion!)
-      double emitSign = speakerSide > 0 ? -1.0 : 1.0;
-      Position emitterPos = api.createPosition(cx + nx * emitSign * 0.85, cy + 0.17, cz + nz * emitSign * 0.85);
-
-      SpeakerPipe pipe = this.pipes.computeIfAbsent(speakerUuid, id -> new SpeakerPipe(api));
-      LocationalAudioChannel channel = pipe.ensureChannel(
-         api, speakerUuid, dimKey, best.pos, emitSign > 0, vcLevel, emitterPos, (float)hearDist,
-         this.categoryRegistered ? CATEGORY_ID : null
-      );
-      if (channel == null) {
-         return; // Failed to obtain channel -> keep default voice untouched instead of silence
-      }
-
+      SpeakerPipe pipe = this.pipes.computeIfAbsent(speakerUuid, id -> new SpeakerPipe(api, speakerUuid));
       MicrophonePacket mic = event.getPacket();
       byte[] opus = mic.getOpusEncodedData();
       boolean hasAudio = opus != null && opus.length > 0;
-      byte[] processedOpus = hasAudio ? pipe.process(opus, intercomOn) : null;
-
-      // Cancel default broadcast ONLY once we are ready to send on both sides!
-      event.cancel();
-
-      // 1. Send DSP-processed intercom/muffled voice cleanly via dedicated LocationalAudioChannel to opposite-side listeners
-      channel.updateLocation(emitterPos);
-      channel.setDistance((float)hearDist);
-      channel.setFilter(p -> oppositeUuids.contains(p.getUuid()));
-      if (hasAudio && processedOpus != null && processedOpus.length > 0) {
-         channel.send(processedOpus);
-      } else {
-         channel.flush();
+      byte[] outOpus = hasAudio ? pipe.process(opus, intercomOn) : new byte[0];
+      if (!hasAudio) {
          pipe.resetOnSilence();
+      } else {
+         IntercomState.recordPacket();
       }
 
-      // 2. Forward unaltered proximity voice to same-side listeners
-      if (!sameSideConns.isEmpty()) {
-         EntitySoundPacket rawPacket = mic.entitySoundPacketBuilder().build();
-         for (VoicechatConnection lConn : sameSideConns) {
-            api.sendEntitySoundPacketTo(lConn, rawPacket);
+      // 1. Multiplayer delivery to opposite-side listeners (preserving mic's monotonic sequenceNumber!)
+      if (!oppositeConns.isEmpty()) {
+         event.cancel();
+         double emitSign = speakerSide > 0 ? -1.0 : 1.0;
+         Position emitterPos = api.createPosition(cx + nx * emitSign * 0.80, cy + 0.17, cz + nz * emitSign * 0.80);
+
+         LocationalSoundPacket.Builder<?> lb = mic.locationalSoundPacketBuilder()
+            .opusEncodedData(outOpus)
+            .position(emitterPos)
+            .distance((float)hearDist);
+         if (this.categoryRegistered) {
+            lb.category(CATEGORY_ID);
+         }
+         LocationalSoundPacket locPacket = lb.build();
+         for (VoicechatConnection lConn : oppositeConns) {
+            api.sendLocationalSoundPacketTo(lConn, locPacket);
+         }
+
+         // Forward unaltered proximity voice to same-side listeners
+         if (!sameSideConns.isEmpty()) {
+            EntitySoundPacket rawPacket = mic.entitySoundPacketBuilder().build();
+            for (VoicechatConnection lConn : sameSideConns) {
+               api.sendEntitySoundPacketTo(lConn, rawPacket);
+            }
          }
       }
 
+      // 2. Solo Self-Test Loopback: send the exact DSP-processed audio back from the 3D window speaker to the speaker!
+      if (selfLoopback && senderConn.isConnected() && !senderConn.isDisabled()) {
+         double selfSign = speakerSide > 0 ? 1.0 : -1.0;
+         Position selfEmitterPos = api.createPosition(cx + nx * selfSign * 0.55, cy + 0.17, cz + nz * selfSign * 0.55);
+         LocationalSoundPacket.Builder<?> selfBuilder = mic.locationalSoundPacketBuilder()
+            .channelId(pipe.loopbackChannelId)
+            .opusEncodedData(outOpus)
+            .position(selfEmitterPos)
+            .distance((float)hearDist);
+         if (this.categoryRegistered) {
+            selfBuilder.category(CATEGORY_ID);
+         }
+         api.sendLocationalSoundPacketTo(senderConn, selfBuilder.build());
+      }
+
+      // 3. Subtle live TX feedback on actionbar (rate-limited, dispatched safely on the server thread)
       long now = System.currentTimeMillis();
+      if (hasAudio && (selfLoopback || intercomOn) && now - pipe.lastTxHudMs >= TX_HUD_INTERVAL_MS) {
+         pipe.lastTxHudMs = now;
+         MinecraftServer srv = sl.getServer();
+         if (srv != null) {
+            final boolean fbLoop = selfLoopback;
+            final boolean fbIntercom = intercomOn;
+            srv.execute(() -> {
+               if (!speaker.isRemoved()) {
+                  String key = fbLoop
+                     ? (fbIntercom ? "● [ТЕСТ ИНТЕРКОМА] Передача через динамик КПП" : "● [ТЕСТ КПП] Приглушённый звук через закрытую ставню")
+                     : "● [ИНТЕРКОМ КПП] Передача активна";
+                  speaker.displayClientMessage(
+                     L.c(L.k(key)).withStyle(fbIntercom ? ChatFormatting.GREEN : ChatFormatting.YELLOW),
+                     true
+                  );
+               }
+            });
+         }
+      }
+
       if (now - this.lastCleanupMs > IDLE_EXPIRE_MS) {
          this.lastCleanupMs = now;
          this.pipes.entrySet().removeIf(entry -> {
@@ -295,14 +337,13 @@ public class VoiceIntercomPlugin implements VoicechatPlugin {
       private final OpusDecoder decoder;
       private final OpusEncoder encoder;
       private final IntercomAudioDsp dsp = new IntercomAudioDsp();
+      final UUID loopbackChannelId;
       private boolean lastMode;
-      private LocationalAudioChannel channel;
-      private ResourceKey<Level> channelDim;
-      private BlockPos channelShutter;
-      private boolean channelPosSide;
       volatile long lastUsedMs = System.currentTimeMillis();
+      volatile long lastTxHudMs;
 
-      SpeakerPipe(VoicechatServerApi api) {
+      SpeakerPipe(VoicechatServerApi api, UUID speakerUuid) {
+         this.loopbackChannelId = UUID.nameUUIDFromBytes(("ss_ic_loop:" + speakerUuid).getBytes(StandardCharsets.UTF_8));
          OpusDecoder dec = null;
          OpusEncoder enc = null;
          try {
@@ -313,41 +354,6 @@ public class VoiceIntercomPlugin implements VoicechatPlugin {
          }
          this.decoder = dec;
          this.encoder = enc;
-      }
-
-      synchronized LocationalAudioChannel ensureChannel(
-         VoicechatServerApi api,
-         UUID speakerUuid,
-         ResourceKey<Level> dim,
-         BlockPos shutterPos,
-         boolean posSide,
-         de.maxhenkel.voicechat.api.ServerLevel vcLevel,
-         Position emitterPos,
-         float dist,
-         String category
-      ) {
-         this.lastUsedMs = System.currentTimeMillis();
-         if (this.channel == null || this.channel.isClosed()
-            || !dim.equals(this.channelDim)
-            || !shutterPos.equals(this.channelShutter)
-            || posSide != this.channelPosSide) {
-            UUID chId = UUID.nameUUIDFromBytes(
-               ("ss_ic:" + speakerUuid + ":" + dim.location() + ":" + shutterPos.asLong() + ":" + (posSide ? 1 : 0))
-                  .getBytes(StandardCharsets.UTF_8)
-            );
-            LocationalAudioChannel ch = api.createLocationalAudioChannel(chId, vcLevel, emitterPos);
-            if (ch != null) {
-               ch.setDistance(dist);
-               if (category != null) {
-                  ch.setCategory(category);
-               }
-            }
-            this.channel = ch;
-            this.channelDim = dim;
-            this.channelShutter = shutterPos.immutable();
-            this.channelPosSide = posSide;
-         }
-         return this.channel;
       }
 
       synchronized byte[] process(byte[] opus, boolean intercomOn) {
@@ -380,8 +386,6 @@ public class VoiceIntercomPlugin implements VoicechatPlugin {
       }
 
       synchronized void close() {
-         try { if (this.channel != null && !this.channel.isClosed()) this.channel.flush(); } catch (Exception ignored) {}
-         this.channel = null;
          try { if (this.decoder != null && !this.decoder.isClosed()) this.decoder.close(); } catch (Exception ignored) {}
          try { if (this.encoder != null && !this.encoder.isClosed()) this.encoder.close(); } catch (Exception ignored) {}
       }

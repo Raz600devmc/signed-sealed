@@ -46,6 +46,33 @@ public final class CheckpointService {
 
       // Clicking the right-hand intercom pillar (speaker grille / red call button)
       if (ShutterWindowBlock.isIntercomHit(state, pos, hit)) {
+         if (sp.isSecondaryUseActive()) {
+            if (!ru.realdocs.compat.IntercomState.isPluginLoaded()) {
+               sp.displayClientMessage(
+                  L.c(L.k("Simple Voice Chat не обнаружен — установите мод Simple Voice Chat для голосовой связи.")).withStyle(ChatFormatting.RED),
+                  true
+               );
+               return;
+            }
+            boolean testOn = ru.realdocs.compat.IntercomState.toggleLoopback(sp.getUUID());
+            if (testOn && !be.intercom && be.canUse(sp)) {
+               be.intercom = true;
+               be.sync();
+            }
+            sp.level().playSound(
+               null, pos,
+               (SoundEvent)(testOn ? ModSounds.INTERCOM_ON.get() : ModSounds.INTERCOM_OFF.get()),
+               SoundSource.BLOCKS, 0.85F, testOn ? 1.15F : 0.9F
+            );
+            sp.displayClientMessage(
+               L.c(testOn
+                  ? L.k("Эхо-тест интеркома ВКЛ — говорите в Simple Voice Chat, чтобы услышать себя через динамик КПП!")
+                  : L.k("Эхо-тест интеркома ВЫКЛ.")
+               ).withStyle(testOn ? ChatFormatting.AQUA : ChatFormatting.YELLOW),
+               true
+            );
+            return;
+         }
          if (be.canUse(sp)) {
             be.intercom = !be.intercom;
             be.sync();
