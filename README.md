@@ -10,10 +10,10 @@ In-game documents, stamps, hand-drawn signatures, passports, visas, postal locke
 - **3.0.0 — Global Republic Bureaucracy Update**:
   - Complete 256×256 pixel-art 3D `.obj` model & texture overhaul for every office/checkpoint block and Courier Drone.
   - **34 real CC0 foley sound effects** (full attribution in [CREDITS-SOUNDS.md](CREDITS-SOUNDS.md)).
-  - **Checkpoint Intercom** on Shutter Windows with live status LED, visitor call bell, and optional **Simple Voice Chat studio DSP** (300–3400 Hz analog speaker bandpass + soft saturation; zero hard dependency).
-  - **Self-Service Parcel Lockers** (12 cells, PIN keypad, genuine Passport unlock, COD checkout, direct `#LockerCode` Courier Drone drop-off).
-  - **Street Press Newsstands** with live 3D front-page display, configurable currency price, vault, and unlimited op mode.
-  - **Electronic Queue System** (`Queue Ticket Kiosk` + glowing `LED Queue Display` + "Next!" call right from the Inspector's Desk).
+  - **Checkpoint Intercom** on Shutter Windows with live status LED, visitor call bell, optional **Simple Voice Chat studio DSP** (`310–3200 Hz` speaker bandpass + presence EQ + soft saturation; zero hard dependency), plus **solo echo self-test** (`Shift+Right-Click` on intercom pillar / `/seal intercom test`) and `/seal intercom` diagnostics.
+  - **Self-Service Parcel Lockers** (`2×2×1` multi-block, 12 visible cells, auto-codes `#POST-01`/`#POST-02`, PIN keypad, genuine Passport unlock, COD checkout, and **physical 3D Courier Drone delivery** directly to lockers).
+  - **Street Press Newsstands** (`2×2×1` multi-block with striped awning, live 3D front-page display, configurable currency price, vault, and unlimited op mode).
+  - **Electronic Queue System** (`1×2×1` Queue Ticket Kiosk + dynamically resizable **`1×1` / `2×1` / `3×1` / `2×2` LED Queue Display** with 3-row call history, full config GUI, and "Next!" call right from the Inspector's Desk).
   - **Wall Document Frames** (3 handcrafted frame styles × 2 sizes) for diplomas, licenses, decrees, passports, and newspapers.
   - **Unified Item Economy**: Tolls on Barrier Gates, direct fares on Ticket Gates, Visa Fees on Border Guard NPCs, and Cash on Delivery (COD) on Parcels & Parcel Lockers.
   - **OfficeOS 98 Pro Suite**: Wanted DB (auto-enforced by Barriers, Guards, Readers, and Gates with Alarm trigger), Citizen Dossiers, Checkpoint Teletype Wire, and built-in **Minesweeper 98**.

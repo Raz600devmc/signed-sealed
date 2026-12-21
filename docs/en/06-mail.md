@@ -46,14 +46,25 @@ The sender is notified when the letter is **picked up** from a mailbox, so you k
 
 You can also send documents without envelopes through a [computer](08-office.md#inbox): originals or certified copies, with an optional signature request.
 
-## Mail parcels (`signedsealed:parcel`)
+## Mail parcels & Cash on Delivery (`signedsealed:parcel`)
 
 Cardboard parcels let you mail **arbitrary items** (up to **6 slots** and **64 total weight**; shulker boxes, bundles, and nested parcels are disallowed).
 
 1. Hold an empty parcel and **right-click** to open the packing screen.
 2. Add items from your inventory, enter a **single recipient**, an optional note, and choose a **wax seal color**.
-3. Press **"Seal with wax"** (uses 1 Sealing Wax). The wax seal is HMAC-protected and records who sealed and who broke it.
-4. Send the sealed parcel via any **Mailbox** or a **Courier Drone**. The recipient unpacks it with **right-click**.
+3. **Cash on Delivery (COD, optional):** set any item-currency ID (default `minecraft:emerald`, compatible with modded coins) and price. The amount is HMAC-signed: when the recipient opens the parcel or collects it from a Parcel Locker, payment is taken and credited to the sender automatically.
+4. Press **"Seal with wax"** (uses 1 Sealing Wax). The wax seal is HMAC-protected and records who sealed and who broke it.
+5. Send the sealed parcel via any **Mailbox**, **Parcel Locker**, or **Courier Drone**. The recipient unpacks it with **right-click**.
+
+## Self-Service Parcel Locker (`signedsealed:parcel_locker`)
+
+A full multi-block steel locker cabinet (**2×2×1**) with **12 visible compartments** for 24/7 parcel & letter pickup:
+
+- Automatically receives a unique server registry code when placed (`#POST-01`, `#POST-02`, ...), editable by the owner.
+- **Depositing:** walk up with a sealed parcel or letter and deposit it through the locker UI — the locker generates a 4-digit **PIN code** and reveals it **only to the sender and recipient** (bystanders cannot see another cell's password!).
+- **Pickup:** enter the PIN on the interactive `3×4` keypad, **or** unlock all of your cells in one click while holding your genuine **Passport**.
+- **Cash on Delivery (COD):** if a parcel has a COD fee, the locker collects payment on pickup and stores earnings in its cash vault (dropped if the block is broken).
+- **Settings (`Shift + right-click` empty-handed, owner):** locker code, lock, allowed list (`@Organization`), and vault collection.
 
 ## Postage stamps & 16×16 designer (`signedsealed:postage_stamp`)
 
@@ -63,9 +74,11 @@ Cardboard parcels let you mail **arbitrary items** (up to **6 slots** and **64 t
 
 ## Courier Drone (`signedsealed:courier_drone`)
 
-Deployable animated 3D quadcopter for express air delivery of envelopes and parcels:
+Deployable animated 3D quadcopter for express air delivery of envelopes and parcels — **directly to a player or to a 2×2 Parcel Locker**:
 
 1. **Right-click a block** to deploy the drone.
-2. Load an envelope or parcel (right-click the drone with the item, or via its GUI) and enter the recipient's name.
-3. Launch it: the drone flies into the sky and delivers directly to the recipient if they are online in the same dimension, or drops it into their **mailbox** if offline / in another dimension, then returns to your inventory.
-4. `Shift + right-click` an idle drone to pick it back up.
+2. Load an envelope or parcel (right-click the drone with the item, or via its GUI).
+3. Choose the delivery destination mode in the Drone GUI:
+   - **Player:** the drone launches and flies straight to the recipient if they are online in the same dimension, or drops the mail into their **mailbox** if offline / in another dimension.
+   - **Parcel Locker (`#POST-01`, ...):** pick a registered locker from the list or enter its `#LockerCode`. The drone **physically flies through the air to the 2×2 Parcel Locker**, hovers over it, deposits the parcel into an open compartment, and sends the PIN to sender and recipient!
+4. After delivery, the drone returns to your inventory. `Shift + right-click` an idle drone to pick it back up manually.

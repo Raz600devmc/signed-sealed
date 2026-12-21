@@ -24,6 +24,8 @@
    - a red "+" means the text doesn't fit its block.
 4. Press **Save** (draft) or **Publish**.
 
+Newspaper drafts auto-save locally (`config/signedsealed_drafts/`) with a one-click **"Restore draft"** button if you disconnect. You can also copy/paste layouts via the clipboard using **Export / Import (`SSNEWS1:`)** codes.
+
 When the first issue is published, the name is **registered to you**, and nobody else can publish under it without your permission. A published issue never changes.
 
 ## Print run
@@ -55,6 +57,14 @@ Open your issue and press **"Layout for the next issue"** (costs a sheet of pape
 ## Poster
 
 To hang a poster, Shift + right-click a wall.
+
+## Street Press Newsstand (`signedsealed:newsstand`)
+
+A full multi-block street press kiosk (**2×2×1**) with a striped awning and slanted racks rendering a crisp live 3D front page of the stocked newspaper:
+
+- **Stocking:** the owner or allowed staff loads a stack of published issues into the kiosk.
+- **Buying:** any passerby **right-clicks** to pay the configured price and immediately receive a fresh copy.
+- **Settings (`Shift + right-click` empty-handed, owner):** price in any item-currency ID (default `minecraft:emerald`, compatible with modded coins), revenue vault collection (vault items drop if broken), lock/allowed list (`@Organization`), and an **unlimited circulation** mode for creative/OPs.
 
 ## Notice board
 

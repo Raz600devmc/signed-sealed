@@ -31,6 +31,7 @@ Manage it with `/seal org`. Added players get a notification. You can only add p
 - **Document templates:** `/seal template` opens your own form design — header, PNG logo up to 512 px, frame, paper, fonts, default subject and text.
   - An organization's template is saved by one of its managers.
   - Each owner can keep up to 20 templates.
+  - Supports **clipboard Export / Import (`SSDOC1:`)** to share custom form templates between players or servers.
   - Permission: `signedsealed.document.template`.
 - **Passport and ID blanks:** the organization named in the template can print them.
 

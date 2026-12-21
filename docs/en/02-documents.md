@@ -27,7 +27,7 @@ The editor has two tabs.
 - **Resolution, Order, Certificate, Contract, Pass** — built-in templates with a title and styling.
 - **Organization templates** — custom forms with a logo, colours and default text (see [Organizations](09-organizations.md)).
 
-The draft is saved automatically: you can close the editor and come back later.
+The draft is saved automatically (including local auto-saves under `config/signedsealed_drafts/`): if you close the editor or disconnect, you can recover it anytime with **"Restore draft"**.
 
 ### "Details" tab
 
@@ -61,9 +61,9 @@ A document can carry **up to 4 signatures** and **up to 6 stamps**. How to colle
 | Check authenticity | Document in hand → `/seal verify` |
 | Show it to a player | `/seal show <player>` — your document opens on their screen |
 | Stamp it | Stamp in main hand, document in off hand → right-click |
-| Copy it | [Printer](08-office.md#printer) — the copy is marked "COPY" |
+| Copy it | [Printer](08-office.md#printer) — batch **1–16 copies** with an official red **"COPY"** watermark stamp |
 | Send it | In an [envelope](06-mail.md) or through the [computer inbox](08-office.md#inbox) |
-| Pin it up | [Notice board](07-newspapers.md#notice-board) |
+| Display on a wall | [Notice board](07-newspapers.md#notice-board) or [Wall Document Frame](08-office.md#wall-document-frame-signedsealeddoc_frame) |
 | Revoke it | Document in hand → `/seal revoke` (author or administration) |
 | Destroy it | [Shredder](08-office.md#shredder) — the document is annulled in the registry |
 

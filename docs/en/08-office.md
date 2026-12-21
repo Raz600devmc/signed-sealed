@@ -17,7 +17,7 @@ Recipe: `III` / `PRP` / `ICI` — iron, paper, redstone, black dye.
 
 | What | Needs | Result |
 |---|---|---|
-| **Copy a document** | An issued document in hand + 1 paper | A copy marked **"COPY"**; it is not an original |
+| **Copy a document** | An issued document in hand + 1 paper per copy | Batch **1–16 copies** at once with an official red **"COPY"** watermark stamp; not an original |
 | **Blanks** | A passport/ID card/ticket/fine template. 1 **book** per passport blank, 1 **paper** per other blank | Empty blanks. Only the template's organization or the administration may print them |
 | **Newspaper print run** | A published issue in hand + paper | Up to 64 copies (see [Newspapers](07-newspapers.md#print-run)) |
 
@@ -30,6 +30,13 @@ Permission: `signedsealed.print`.
 Recipe: `IRI` / `SSS` / `I I` — iron, redstone, shears.
 
 Hold a document, passport, newspaper, letter or stamp in your main hand and **right-click** the shredder. The item is **destroyed**, and a document is also **annulled in the registry**: any later check shows that it was destroyed.
+
+## Wall Document Frame (`signedsealed:doc_frame`)
+
+Hangs on a wall to showcase diplomas, licenses, decrees, passports, certificates, or newspapers with crisp live 3D rendering:
+
+- **Right-click** with a document, passport, or newspaper to mount it; **right-click empty-handed** to view or remove (unless locked).
+- **`Shift + right-click` empty-handed** (owner) to cycle **3 handcrafted frame styles** (*Walnut & Brass*, *Steel & Chrome*, *Mahogany & Gold*), **2 sizes** (standard or large display), lock, and access list.
 
 ## Archive Shelf and Filing Cabinet
 
@@ -74,7 +81,17 @@ Every player has an **inbox** that opens from any computer.
 - Inbox actions: **take** the original, **print a copy**, **return to sender**, **delete**.
 - An inbox holds up to 60 entries.
 
-### Clippy assistant & Retro Mode client settings
+### OfficeOS 98 Pro Apps (3.0)
+
+In addition to the digital archive, Inbox, and postage stamp catalog, OfficeOS 98 includes 4 new built-in apps:
+
+- **Wanted DB:** issue and clear player warrants with reason and optional fine. **Barrier Gates, Border Guard NPCs, Document Readers, and Ticket Gates automatically enforce the Wanted DB**, denying entry and triggering nearby Alarm Beacons!
+- **Citizen Dossiers:** unified profile lookup showing online/wanted status, organizations, registry documents, and timestamped officer notes.
+- **Checkpoint Teletype Wire:** shared live dispatch feed across all computers on the server, including urgent red broadcast alerts.
+- **Minesweeper 98:** authentic built-in 9×9 Minesweeper with red LED mine/timer counters, smiley reset, flags, and guaranteed safe first click.
+
+### Clippy assistant, Retro Mode & real CC0 audio
 
 - **OfficeOS 98** includes an animated **Clippy** paperclip helper with contextual tips (toggleable anytime from the bubble or taskbar icon; your preference is saved).
 - Open **Start → Retro Settings** inside OfficeOS 98 (or **Mods → Signed & Sealed → Config** from the main menu) to configure the optional nostalgic **Retro Mode** (`config/signedsealed-client.toml`): OfficeOS 98 startup loading screen, BIOS/CRT intro, world loading screen, custom checkpoint main menu, and *"Checkpoint Duty"* menu music with volume control. All retro features are disabled by default.
+- All office, mail, and checkpoint blocks use **34 real CC0 foley recordings** (full attribution in [CREDITS-SOUNDS.md](../../CREDITS-SOUNDS.md)).

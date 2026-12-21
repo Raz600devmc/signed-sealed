@@ -65,8 +65,16 @@ LuckPerms example — only the `criminal` group can forge documents:
 | `/seal stamp revoke <id>` · `delete <id>` | Revoke or delete a stamp |
 | `/seal passport revoke <template>` · `delete <template>` | Revoke or delete a template |
 | `/seal paper revoke` · `restore` | Revoke or reinstate a newspaper issue |
+| `/seal intercom` | Checkpoint Intercom & Simple Voice Chat diagnostics |
+| `/seal intercom test` | Toggle solo intercom echo self-test |
 
 A revoked document stays with the player, but every check shows **"Revoked"**. In the Admin Panel (**Registry** tab), admins can permanently delete already-annulled documents or passports individually, or purge all annulled entries at once with confirmation.
+
+## Simple Voice Chat integration (optional)
+
+- Signed & Sealed does **not** require Simple Voice Chat (`compileOnly` plugin, zero hard dependency).
+- When **Simple Voice Chat `2.5.0+`** is installed on server and clients, the `signedsealed_intercom` plugin loads automatically: voices passing through a Shutter Window Intercom are processed in real time by `IntercomAudioDsp`, and an **`Intercom` (`ss_intercom`)** volume slider appears in Simple Voice Chat's settings.
+- Use `/seal intercom` to verify plugin status and packet counts, or `/seal intercom test` to test audio loopback solo.
 
 ## Data and backups
 

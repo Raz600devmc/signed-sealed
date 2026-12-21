@@ -20,7 +20,7 @@ Hand them the document. They right-click it and add their signature.
 2. Hold the document and type `/seal sign ask <name1>, <name2>` (names separated by commas). The players must have joined the server at least once; they don't have to be online.
 3. The document goes to the office, and the signers get a notification (plus a reminder when they log in).
 4. Each signer opens the request with `/seal sign list` → `/seal sign open <id>` and signs it.
-5. When everyone has signed, the document comes back to you.
+5. When everyone has signed, the document comes back to you, and **every signatory** receives a **`[Contract In Force]`** notice along with their certified copy.
 
 A document holds **up to 4 signatures** in total, including yours.
 
